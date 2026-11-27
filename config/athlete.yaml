@@ -1,0 +1,7 @@
+# Heart-rate settings. Add a new entry (never edit an old one) when they change,
+# so past training load can be traced to the settings in force at the time.
+settings:
+  - valid_from: 2026-11-26
+    max_hr: 180
+    resting_hr: 46
+    source: "Stated by athlete; source of max HR not yet confirmed (test vs Garmin estimate)"

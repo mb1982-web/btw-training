@@ -1,0 +1,76 @@
+# BTR Ultra 60K training plan. This file is the source of truth for the plan.
+# Every change is a commit whose message says why it changed.
+#
+# Weeks run Monday to Sunday. Monday is a rest day.
+# Runs: tue = quality, thu = easy, sat = long, sun = medium (on tired legs).
+# Gym: gym_sessions per week, done Wed (lower body) and Fri (upper body).
+# km and climb_m are targets. climb_m on a week is the whole week's climb target;
+# climb_m on a session is that session's share.
+
+version: "2026-11-26.1"
+race:
+  name: BTR Ultra 60K
+  date: 2027-05-15
+  distance_km: 61.3
+  climb_m: 3800
+  start_local: "04:00"
+  cutoff_hours: 19
+plan_start: 2026-11-30
+timezone: Asia/Makassar
+
+phases:
+  base: Aerobic base, routine, first trail time
+  build: Hill strength, longer long runs, heavy gym
+  specific: Race-specific climbing, heat, night, peak volume
+  taper: Reduce volume, keep sharpness
+  race: Race week
+
+weeks:
+  - {week: 1, start: 2026-11-30, phase: base, climb_m: 300, gym_sessions: 2, focus: "All easy; find your hill route",
+     tue: {km: 5}, thu: {km: 5}, sat: {km: 10}, sun: {km: 5}}
+  - {week: 2, start: 2026-12-07, phase: base, climb_m: 400, gym_sessions: 2, focus: "Add 6 x 15 s hill strides Tue",
+     tue: {km: 6}, thu: {km: 6}, sat: {km: 11, climb_m: 150}, sun: {km: 5}}
+  - {week: 3, start: 2026-12-14, phase: base, climb_m: 500, gym_sessions: 2, focus: "Build routine, 2 gym sessions",
+     tue: {km: 7}, thu: {km: 7}, sat: {km: 12, climb_m: 200}, sun: {km: 6}}
+  - {week: 4, start: 2026-12-21, phase: base, climb_m: 300, gym_sessions: 2, cutback: true, focus: "Cutback",
+     tue: {km: 5}, thu: {km: 5}, sat: {km: 9, climb_m: 100}, sun: {km: 5}}
+  - {week: 5, start: 2026-12-28, phase: base, climb_m: 600, gym_sessions: 2, focus: "Rolling terrain",
+     tue: {km: 8}, thu: {km: 7}, sat: {km: 14, climb_m: 300}, sun: {km: 7}}
+  - {week: 6, start: 2027-01-04, phase: base, climb_m: 700, gym_sessions: 2, focus: "First run over 2 h",
+     tue: {km: 8}, thu: {km: 8}, sat: {km: 16, climb_m: 350}, sun: {km: 8}}
+  - {week: 7, start: 2027-01-11, phase: build, climb_m: 900, gym_sessions: 2, focus: "Hill repeats start Tue",
+     tue: {km: 9}, thu: {km: 8}, sat: {km: 17, climb_m: 500}, sun: {km: 9}}
+  - {week: 8, start: 2027-01-18, phase: build, climb_m: 500, gym_sessions: 2, cutback: true, focus: "Cutback; heavy gym starts",
+     tue: {km: 6}, thu: {km: 6}, sat: {km: 13, climb_m: 250}, sun: {km: 7}}
+  - {week: 9, start: 2027-01-25, phase: build, climb_m: 1000, gym_sessions: 2, focus: "Poles introduced",
+     tue: {km: 9}, thu: {km: 9}, sat: {km: 18, climb_m: 600}, sun: {km: 10}}
+  - {week: 10, start: 2027-02-01, phase: build, climb_m: 1200, gym_sessions: 2, focus: "First 3 h trail run",
+     tue: {km: 10}, thu: {km: 9}, sat: {km: 20, climb_m: 700}, sun: {km: 11}}
+  - {week: 11, start: 2027-02-08, phase: build, climb_m: 1400, gym_sessions: 2, focus: "Test vest, fuel, shoes",
+     tue: {km: 10}, thu: {km: 10}, sat: {km: 22, climb_m: 800}, sun: {km: 12}}
+  - {week: 12, start: 2027-02-15, phase: build, climb_m: 800, gym_sessions: 2, cutback: true, focus: "Cutback",
+     tue: {km: 8}, thu: {km: 8}, sat: {km: 16, climb_m: 400}, sun: {km: 8}}
+  - {week: 13, start: 2027-02-22, phase: build, climb_m: 1700, gym_sessions: 2, focus: "Midday heat runs begin",
+     tue: {km: 10}, thu: {km: 10}, sat: {km: 24, climb_m: 1000}, sun: {km: 13}}
+  - {week: 14, start: 2027-03-01, phase: build, climb_m: 1900, gym_sessions: 2, focus: "Long run in Kintamani",
+     tue: {km: 10}, thu: {km: 10}, sat: {km: 26, climb_m: 1200}, sun: {km: 14}}
+  - {week: 15, start: 2027-03-08, phase: specific, climb_m: 1800, gym_sessions: 2, focus: "Tune-up race at 85% effort, practise fuel",
+     tue: {km: 8}, thu: {km: 6}, sat: {km: 28, climb_m: 1200, type: race, note: "Tune-up race"}, sun: {km: 8}}
+  - {week: 16, start: 2027-03-15, phase: specific, climb_m: 1100, gym_sessions: 2, cutback: true, focus: "Cutback (only about 12% lighter); recalibrate target",
+     tue: {km: 8}, thu: {km: 8}, sat: {km: 18, climb_m: 600}, sun: {km: 10}}
+  - {week: 17, start: 2027-03-22, phase: specific, climb_m: 2300, gym_sessions: 2, focus: "First pre-dawn run",
+     tue: {km: 10}, thu: {km: 9}, sat: {km: 28, climb_m: 1500}, sun: {km: 15, climb_m: 600}}
+  - {week: 18, start: 2027-03-29, phase: specific, climb_m: 2800, gym_sessions: 2, focus: "Race-day kit and fuel",
+     tue: {km: 10}, thu: {km: 10}, sat: {km: 32, climb_m: 1800}, sun: {km: 16, climb_m: 800}}
+  - {week: 19, start: 2027-04-05, phase: specific, climb_m: 3200, gym_sessions: 2, focus: "Peak week, 6-7 h on feet",
+     tue: {km: 10}, thu: {km: 10}, sat: {km: 34, climb_m: 2000}, sun: {km: 16, climb_m: 800}}
+  - {week: 20, start: 2027-04-12, phase: specific, climb_m: 1500, gym_sessions: 2, cutback: true, focus: "Cutback",
+     tue: {km: 8}, thu: {km: 8}, sat: {km: 20, climb_m: 800}, sun: {km: 10}}
+  - {week: 21, start: 2027-04-19, phase: specific, climb_m: 2800, gym_sessions: 2, focus: "Dress rehearsal, 4 am start",
+     tue: {km: 10}, thu: {km: 10}, sat: {km: 30, climb_m: 1800}, sun: {km: 16}}
+  - {week: 22, start: 2027-04-26, phase: taper, climb_m: 1500, gym_sessions: 2, gym_note: "light", focus: "Cut volume, keep Tue effort short",
+     tue: {km: 8}, thu: {km: 8}, sat: {km: 20, climb_m: 900}, sun: {km: 10}}
+  - {week: 23, start: 2027-05-03, phase: taper, climb_m: 800, gym_sessions: 0, focus: "Sharpen, sleep, gear check",
+     tue: {km: 6}, thu: {km: 6}, sat: {km: 12, climb_m: 400}, sun: {km: 8}}
+  - {week: 24, start: 2027-05-10, phase: race, climb_m: 300, gym_sessions: 0, focus: "2 easy runs, travel Thu or Fri",
+     tue: {km: 5}, thu: {km: 4}, sat: {km: 61.3, climb_m: 3800, type: race, note: "BTR Ultra 60K, 04:00 start"}, sun: {km: 0, type: rest}}
