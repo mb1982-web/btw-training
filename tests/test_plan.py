@@ -52,3 +52,10 @@ def test_race_session():
     race = [s for s in plan.sessions() if s.date == plan.race_date]
     assert len(race) == 1
     assert race[0].session_type == "race" and race[0].is_key
+
+
+def test_goal_time():
+    plan = load_plan()
+    assert plan.goal_time == dt.timedelta(hours=13)
+    # 13 h leaves a 6 h buffer to the 19 h cut-off
+    assert dt.timedelta(hours=19) - plan.goal_time == dt.timedelta(hours=6)

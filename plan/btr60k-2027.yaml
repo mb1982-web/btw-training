@@ -16,6 +16,9 @@ race:
   climb_m: 3800
   start_local: "04:00"
   cutoff_hours: 19
+  goal_time: "13:00"     # athlete's goal, set 28 Nov 2026
+  checkpoints:
+    - {week: 15, what: "Tune-up race, 28 km and about 1,200 m", on_track_if: "4:45 or faster at race effort"}
 plan_start: 2026-11-30
 timezone: Asia/Makassar
 
