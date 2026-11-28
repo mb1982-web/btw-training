@@ -2,9 +2,9 @@ import datetime as dt
 
 from app.plan import load_plan
 
-# Weekly running km as published in the training plan doc and its chart.
-# Week 24 excludes the race itself.
-PUBLISHED_WEEKLY_KM = [25, 28, 32, 24, 36, 40, 43, 32, 46, 50, 54, 40,
+# Weekly running km as published in the training plan doc and its chart,
+# with weeks 1-8 as revised on 28 Nov 2026. Week 24 excludes the race itself.
+PUBLISHED_WEEKLY_KM = [19, 23, 27, 20, 29, 33, 36, 27, 46, 50, 54, 40,
                        57, 60, 50, 44, 62, 68, 70, 46, 66, 46, 32, 9]
 
 
@@ -40,7 +40,9 @@ def test_key_sessions_and_gym():
     week1 = plan.weeks[0]
     types = {s.day: s.session_type for s in week1.sessions}
     assert types == {"tue": "quality", "wed": "gym", "thu": "easy",
-                     "fri": "gym", "sat": "long", "sun": "medium"}
+                     "fri": "gym", "sat": "long", "sun": "easy"}  # Sunday recovery in weeks 1-8
+    week9 = {s.day: s.session_type for s in plan.weeks[8].sessions}
+    assert week9["sun"] == "medium"
     assert {s.day for s in week1.sessions if s.is_key} == {"tue", "sat"}
     assert not any(s.session_type == "gym" for s in plan.weeks[22].sessions)
 

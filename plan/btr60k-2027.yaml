@@ -3,11 +3,12 @@
 #
 # Weeks run Monday to Sunday. Monday is a rest day.
 # Runs: tue = quality, thu = easy, sat = long, sun = medium (on tired legs).
+# Weeks 1-8: Sunday is a short recovery run instead (type: easy).
 # Gym: gym_sessions per week, done Wed (lower body) and Fri (upper body).
 # km and climb_m are targets. climb_m on a week is the whole week's climb target;
 # climb_m on a session is that session's share.
 
-version: "2026-11-26.1"
+version: "2026-11-28.1"
 race:
   name: BTR Ultra 60K
   date: 2027-05-15
@@ -26,22 +27,22 @@ phases:
   race: Race week
 
 weeks:
-  - {week: 1, start: 2026-11-30, phase: base, climb_m: 300, gym_sessions: 2, focus: "All easy; find your hill route",
-     tue: {km: 5}, thu: {km: 5}, sat: {km: 10}, sun: {km: 5}}
-  - {week: 2, start: 2026-12-07, phase: base, climb_m: 400, gym_sessions: 2, focus: "Add 6 x 15 s hill strides Tue",
-     tue: {km: 6}, thu: {km: 6}, sat: {km: 11, climb_m: 150}, sun: {km: 5}}
-  - {week: 3, start: 2026-12-14, phase: base, climb_m: 500, gym_sessions: 2, focus: "Build routine, 2 gym sessions",
-     tue: {km: 7}, thu: {km: 7}, sat: {km: 12, climb_m: 200}, sun: {km: 6}}
-  - {week: 4, start: 2026-12-21, phase: base, climb_m: 300, gym_sessions: 2, cutback: true, focus: "Cutback",
-     tue: {km: 5}, thu: {km: 5}, sat: {km: 9, climb_m: 100}, sun: {km: 5}}
-  - {week: 5, start: 2026-12-28, phase: base, climb_m: 600, gym_sessions: 2, focus: "Rolling terrain",
-     tue: {km: 8}, thu: {km: 7}, sat: {km: 14, climb_m: 300}, sun: {km: 7}}
-  - {week: 6, start: 2027-01-04, phase: base, climb_m: 700, gym_sessions: 2, focus: "First run over 2 h",
-     tue: {km: 8}, thu: {km: 8}, sat: {km: 16, climb_m: 350}, sun: {km: 8}}
-  - {week: 7, start: 2027-01-11, phase: build, climb_m: 900, gym_sessions: 2, focus: "Hill repeats start Tue",
-     tue: {km: 9}, thu: {km: 8}, sat: {km: 17, climb_m: 500}, sun: {km: 9}}
-  - {week: 8, start: 2027-01-18, phase: build, climb_m: 500, gym_sessions: 2, cutback: true, focus: "Cutback; heavy gym starts",
-     tue: {km: 6}, thu: {km: 6}, sat: {km: 13, climb_m: 250}, sun: {km: 7}}
+  - {week: 1, start: 2026-11-30, phase: base, climb_m: 150, gym_sessions: 2, focus: "Settle the routine",
+     tue: {km: 4, note: "Easy + 6 x 15 s strides"}, thu: {km: 4}, sat: {km: 8, climb_m: 100}, sun: {km: 3, type: easy, note: "Recovery"}}
+  - {week: 2, start: 2026-12-07, phase: base, climb_m: 300, gym_sessions: 2, focus: "Find your hill route",
+     tue: {km: 5, note: "Easy + 6 x 15 s hill strides"}, thu: {km: 5}, sat: {km: 10, climb_m: 200}, sun: {km: 3, type: easy, note: "Recovery"}}
+  - {week: 3, start: 2026-12-14, phase: base, climb_m: 400, gym_sessions: 2, focus: "First trail long run",
+     tue: {km: 6, note: "Rolling + 8 x 15 s hill strides"}, thu: {km: 5}, sat: {km: 12, climb_m: 300}, sun: {km: 4, type: easy, note: "Recovery"}}
+  - {week: 4, start: 2026-12-21, phase: base, climb_m: 250, gym_sessions: 2, cutback: true, focus: "Cutback (Christmas)",
+     tue: {km: 4, note: "Easy + 6 x 15 s strides"}, thu: {km: 4}, sat: {km: 9, climb_m: 150}, sun: {km: 3, type: easy, note: "Recovery"}}
+  - {week: 5, start: 2026-12-28, phase: base, climb_m: 500, gym_sessions: 2, focus: "Hike the steep bits",
+     tue: {km: 6, note: "Rolling hills, easy"}, thu: {km: 6}, sat: {km: 13, climb_m: 350}, sun: {km: 4, type: easy, note: "Recovery"}}
+  - {week: 6, start: 2027-01-04, phase: base, climb_m: 600, gym_sessions: 2, focus: "About 2 h on feet",
+     tue: {km: 7, note: "Incl. 6 x 30 s hill efforts"}, thu: {km: 6}, sat: {km: 15, climb_m: 450}, sun: {km: 5, type: easy, note: "Recovery"}}
+  - {week: 7, start: 2027-01-11, phase: build, climb_m: 750, gym_sessions: 2, focus: "Hill repeats start",
+     tue: {km: 8, note: "Incl. 6 x 1 min hill repeats"}, thu: {km: 7}, sat: {km: 16, climb_m: 500}, sun: {km: 5, type: easy, note: "Recovery"}}
+  - {week: 8, start: 2027-01-18, phase: build, climb_m: 450, gym_sessions: 2, cutback: true, focus: "Cutback; heavy gym starts",
+     tue: {km: 6, note: "Incl. 4 x 1 min hill repeats"}, thu: {km: 5}, sat: {km: 12, climb_m: 300}, sun: {km: 4, type: easy, note: "Recovery"}}
   - {week: 9, start: 2027-01-25, phase: build, climb_m: 1000, gym_sessions: 2, focus: "Poles introduced",
      tue: {km: 9}, thu: {km: 9}, sat: {km: 18, climb_m: 600}, sun: {km: 10}}
   - {week: 10, start: 2027-02-01, phase: build, climb_m: 1200, gym_sessions: 2, focus: "First 3 h trail run",
