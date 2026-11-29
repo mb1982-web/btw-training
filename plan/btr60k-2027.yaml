@@ -8,7 +8,7 @@
 # km and climb_m are targets. climb_m on a week is the whole week's climb target;
 # climb_m on a session is that session's share.
 
-version: "2026-11-29.1"
+version: "2026-11-29.2"
 race:
   name: BTR Ultra 60K
   date: 2027-05-15
@@ -30,8 +30,8 @@ phases:
   race: Race week
 
 weeks:
-  - {week: 1, start: 2026-11-30, phase: base, climb_m: 150, gym_sessions: 2, focus: "Settle the routine",
-     tue: {km: 4, note: "Easy + 6 x 15 s strides"}, thu: {km: 4}, sat: {km: 8, climb_m: 100}, sun: {km: 3, type: easy, note: "Recovery"}}
+  - {week: 1, start: 2026-11-30, phase: base, climb_m: 300, gym_sessions: 2, focus: "Settle the routine; find your hill route",
+     tue: {km: 5, note: "Easy + 6 x 15 s strides"}, thu: {km: 5}, sat: {km: 10, climb_m: 200}, sun: {km: 3, type: easy, note: "Recovery"}}
   - {week: 2, start: 2026-12-07, phase: base, climb_m: 300, gym_sessions: 2, focus: "Find your hill route",
      tue: {km: 5, note: "Easy + 6 x 15 s hill strides"}, thu: {km: 5}, sat: {km: 10, climb_m: 200}, sun: {km: 3, type: easy, note: "Recovery"}}
   - {week: 3, start: 2026-12-14, phase: base, climb_m: 400, gym_sessions: 2, focus: "First trail long run",
