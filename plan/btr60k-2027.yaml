@@ -8,7 +8,7 @@
 # km and climb_m are targets. climb_m on a week is the whole week's climb target;
 # climb_m on a session is that session's share.
 
-version: "2026-11-28.1"
+version: "2026-11-29.1"
 race:
   name: BTR Ultra 60K
   date: 2027-05-15
@@ -46,14 +46,14 @@ weeks:
      tue: {km: 8, note: "Incl. 6 x 1 min hill repeats"}, thu: {km: 7}, sat: {km: 16, climb_m: 500}, sun: {km: 5, type: easy, note: "Recovery"}}
   - {week: 8, start: 2027-01-18, phase: build, climb_m: 450, gym_sessions: 2, cutback: true, focus: "Cutback; heavy gym starts",
      tue: {km: 6, note: "Incl. 4 x 1 min hill repeats"}, thu: {km: 5}, sat: {km: 12, climb_m: 300}, sun: {km: 4, type: easy, note: "Recovery"}}
-  - {week: 9, start: 2027-01-25, phase: build, climb_m: 1000, gym_sessions: 2, focus: "Poles introduced",
+  - {week: 9, start: 2027-01-25, phase: build, climb_m: 800, gym_sessions: 2, focus: "Poles introduced",
+     tue: {km: 8}, thu: {km: 8}, sat: {km: 16, climb_m: 500}, sun: {km: 9}}
+  - {week: 10, start: 2027-02-01, phase: build, climb_m: 950, gym_sessions: 2, focus: "First 3 h trail run",
      tue: {km: 9}, thu: {km: 9}, sat: {km: 18, climb_m: 600}, sun: {km: 10}}
-  - {week: 10, start: 2027-02-01, phase: build, climb_m: 1200, gym_sessions: 2, focus: "First 3 h trail run",
-     tue: {km: 10}, thu: {km: 9}, sat: {km: 20, climb_m: 700}, sun: {km: 11}}
-  - {week: 11, start: 2027-02-08, phase: build, climb_m: 1400, gym_sessions: 2, focus: "Test vest, fuel, shoes",
-     tue: {km: 10}, thu: {km: 10}, sat: {km: 22, climb_m: 800}, sun: {km: 12}}
-  - {week: 12, start: 2027-02-15, phase: build, climb_m: 800, gym_sessions: 2, cutback: true, focus: "Cutback",
-     tue: {km: 8}, thu: {km: 8}, sat: {km: 16, climb_m: 400}, sun: {km: 8}}
+  - {week: 11, start: 2027-02-08, phase: build, climb_m: 1150, gym_sessions: 2, focus: "Test vest, fuel, shoes",
+     tue: {km: 10}, thu: {km: 10}, sat: {km: 20, climb_m: 700}, sun: {km: 11}}
+  - {week: 12, start: 2027-02-15, phase: build, climb_m: 650, gym_sessions: 2, cutback: true, focus: "Cutback",
+     tue: {km: 8}, thu: {km: 7}, sat: {km: 14, climb_m: 350}, sun: {km: 9}}
   - {week: 13, start: 2027-02-22, phase: build, climb_m: 1700, gym_sessions: 2, focus: "Midday heat runs begin",
      tue: {km: 10}, thu: {km: 10}, sat: {km: 24, climb_m: 1000}, sun: {km: 13}}
   - {week: 14, start: 2027-03-01, phase: build, climb_m: 1900, gym_sessions: 2, focus: "Long run in Kintamani",
