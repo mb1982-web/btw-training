@@ -5,3 +5,9 @@ settings:
     max_hr: 180
     resting_hr: 46
     source: "Stated by athlete; source of max HR not yet confirmed (test vs Garmin estimate)"
+  - valid_from: 2026-11-28
+    max_hr: 186
+    resting_hr: 46
+    lthr: 166
+    zones_from: lthr
+    source: "Garmin history: hardest runs reached 189 (Feb 2024) and 185 in the last two years; padel and indoor readings of 205-225 treated as sensor errors. LTHR 166 is Garmin's detected value. Resting HR 46 is the 28-day median."

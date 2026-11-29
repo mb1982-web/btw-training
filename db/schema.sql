@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS athlete_settings (
     valid_from   date     NOT NULL UNIQUE,
     max_hr       smallint NOT NULL CHECK (max_hr BETWEEN 100 AND 230),
     resting_hr   smallint NOT NULL CHECK (resting_hr BETWEEN 25 AND 100),
+    lthr         smallint CHECK (lthr BETWEEN 100 AND 220),   -- lactate threshold heart rate
+    zones_from   text     NOT NULL DEFAULT 'max_hr' CHECK (zones_from IN ('max_hr', 'lthr')),
     zone_bounds  jsonb,
     source       text
 );
