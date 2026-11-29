@@ -8,7 +8,7 @@ services:
     region: singapore
     plan: starter
     branch: main
-    autoDeploy: true
+    autoDeployTrigger: commit   # deploy every new commit on main
     buildCommand: pip install .
     preDeployCommand: python -m app.db
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -22,8 +22,6 @@ services:
           property: connectionString
       - key: GARMIN_API_TOKEN
         sync: false          # you paste this in the Render dashboard; never in git
-      - key: DASHBOARD_PASSWORD_HASH
-        sync: false          # set in the login pull request
 
   - type: cron
     name: btw-training-sync
@@ -31,6 +29,7 @@ services:
     region: singapore
     plan: starter
     branch: main
+    autoDeployTrigger: commit
     schedule: "0 1 * * *"    # 01:00 UTC = 09:00 in Bali, after the morning watch sync
     buildCommand: pip install .
     startCommand: python -m app.sync

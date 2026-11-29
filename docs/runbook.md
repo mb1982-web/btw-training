@@ -10,13 +10,15 @@ and your Garmin personal API token.
 3. Connect GitHub when asked, and give Render access to `btw-training` only.
 4. Pick the `btw-training` repo. Render reads `render.yaml` and lists three things:
    `btw-training-web`, `btw-training-sync` and `btw-training-db`.
-5. Render asks for the values marked secret:
-   - `GARMIN_API_TOKEN`: paste your Garmin personal API key (for both the web service and the sync job). The app exchanges it for a 24-hour access token on each run.
-   - `DASHBOARD_PASSWORD_HASH`: leave empty for now; it comes with the login pull request.
+5. Give the Blueprint a name (e.g. `btw-training`). Render then asks for one secret value,
+   `GARMIN_API_TOKEN`. It's asked for twice, once for the web service and once for the sync job;
+   paste the same token in both.
 6. Check the plans shown: Starter for the web service, Basic for the database,
    region Singapore. Check the monthly total before you confirm (about $15 when this was written).
    Do not choose Free: the free database is deleted after about 30 days.
-7. Click **Apply**. The first deploy takes a few minutes.
+7. Click the button at the bottom of the page (**Deploy Blueprint** or **Apply**) and stay on the
+   page until it shows the services being created. Leaving before clicking it creates nothing.
+   The first deploy takes a few minutes.
 8. Open the web service's URL and add `/health` to it. You should see `"status": "ok"`.
 9. Tell Claude it's live.
 

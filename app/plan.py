@@ -64,6 +64,7 @@ class Plan:
     version: str
     race_name: str
     race_date: dt.date
+    goal_time: dt.timedelta
     plan_start: dt.date
     timezone: str
     weeks: tuple[Week, ...]
@@ -137,12 +138,18 @@ def _build_week(raw: dict) -> Week:
     )
 
 
+def _parse_hm(text: str) -> dt.timedelta:
+    hours, minutes = (int(x) for x in str(text).split(":"))
+    return dt.timedelta(hours=hours, minutes=minutes)
+
+
 def load_plan(path: Path = DEFAULT_PLAN) -> Plan:
     data = yaml.safe_load(path.read_text())
     plan = Plan(
         version=str(data["version"]),
         race_name=data["race"]["name"],
         race_date=data["race"]["date"],
+        goal_time=_parse_hm(data["race"]["goal_time"]),
         plan_start=data["plan_start"],
         timezone=data["timezone"],
         weeks=tuple(_build_week(w) for w in data["weeks"]),
