@@ -16,6 +16,11 @@ ACTIVITIES_PATH = "/activitylist-service/activities/search/activities"
 class GarminError(Exception):
     """A readable failure; never contains the key or the token."""
 
+    def __init__(self, message: str, code: int | None = None, retry_after: float | None = None):
+        super().__init__(message)
+        self.code = code
+        self.retry_after = retry_after
+
 
 def _request(url: str, headers: dict[str, str], method: str = "GET") -> str:
     req = urllib.request.Request(url, headers=headers, method=method)
@@ -23,7 +28,14 @@ def _request(url: str, headers: dict[str, str], method: str = "GET") -> str:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return resp.read().decode("utf-8")
     except urllib.error.HTTPError as err:
-        raise GarminError(f"Garmin answered HTTP {err.code} for {url.split('?')[0]}") from None
+        wait = None
+        try:
+            wait = float(err.headers.get("Retry-After", "")) if err.headers else None
+        except ValueError:
+            wait = None
+        raise GarminError(
+            f"Garmin answered HTTP {err.code} for {url.split('?')[0]}", code=err.code, retry_after=wait
+        ) from None
     except urllib.error.URLError as err:
         raise GarminError(f"Could not reach Garmin: {err.reason}") from None
 
@@ -60,3 +72,20 @@ def list_activities(token: str, start: int = 0, limit: int = 50) -> list[dict]:
     if not isinstance(data, list):
         raise GarminError("Garmin's activity list was not a list; the format may have changed")
     return data
+
+
+def get_json_retry(token: str, path: str, tries: int = 4, sleep=None):
+    """GET + parse JSON. Waits and retries on HTTP 429/5xx. Empty body (HTTP 204) -> None."""
+    import json
+    import time
+
+    sleep = sleep or time.sleep
+    for attempt in range(tries):
+        try:
+            body = get_json(token, path)
+            return json.loads(body) if body.strip() else None
+        except GarminError as err:
+            if err.code in (429, 500, 502, 503, 504) and attempt < tries - 1:
+                sleep(min(err.retry_after or 15 * (attempt + 1), 300))
+                continue
+            raise
