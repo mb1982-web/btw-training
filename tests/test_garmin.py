@@ -38,9 +38,18 @@ def test_check_reports_http_error_without_leaking_key(monkeypatch, capsys):
     assert "HTTP 401" in out and "secret-key" not in out
 
 
-def test_without_check_flag_stays_placeholder(capsys):
+def test_plain_run_checks_connection_then_reports_placeholder(monkeypatch, capsys):
+    monkeypatch.setattr(garmin, "_request", lambda url, headers, method="GET": "tok")
+    monkeypatch.setenv("GARMIN_API_TOKEN", "secret-key")
     assert sync.main([]) == 0
-    assert "not implemented" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "OK" in out and "not implemented" in out
+
+
+def test_plain_run_fails_when_connection_fails(monkeypatch, capsys):
+    monkeypatch.setenv("GARMIN_API_TOKEN", "placeholder")
+    assert sync.main([]) == 1
+    assert "FAIL" in capsys.readouterr().out
 
 
 def test_empty_token_is_an_error(monkeypatch):
