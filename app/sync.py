@@ -18,11 +18,11 @@ from datetime import datetime, timedelta, timezone
 
 from psycopg.types.json import Jsonb
 
-from app import db, garmin
+from app import db, garmin, wellness
 from app.activities import parse_activity
 
 PAGE_SIZE = 50
-MAX_PAGES = 10
+MAX_PAGES = 20
 
 
 def _key() -> str | None:
@@ -117,12 +117,20 @@ def run_sync(days: int | None = None, trigger: str = "scheduled") -> int:
             print(f"OK: Garmin returned {len(activities)} activities from the last {days} days")
             for a in activities:
                 save_activity(conn, run_id, a)
-            conn.execute(
-                "UPDATE sync_runs SET status = 'ok', finished_at = now(), records_fetched = %s WHERE id = %s",
-                (len(activities), run_id),
-            )
             conn.commit()
             print(f"OK: saved {len(activities)} activities (sync run {run_id})")
+            end = datetime.now(timezone(timedelta(hours=8))).date()  # Bali local date
+            result = wellness.sync_wellness(conn, run_id, token, end - timedelta(days=days), end)
+            note = None
+            if result["errors"]:
+                note = ("partial: " + "; ".join(result["errors"][:5]))[:500]
+                print(f"WARN: {len(result['errors'])} health requests failed, first: {result['errors'][0]}")
+            print(f"OK: health data for {result['days']} days")
+            conn.execute(
+                "UPDATE sync_runs SET status = 'ok', finished_at = now(), records_fetched = %s, error = %s WHERE id = %s",
+                (len(activities) + result["days"], note, run_id),
+            )
+            conn.commit()
             return 0
         except Exception as err:  # noqa: BLE001 - record any failure, then exit non-zero
             conn.rollback()
