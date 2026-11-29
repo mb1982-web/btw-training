@@ -1,7 +1,7 @@
 """Garmin sync job, run by the Render cron job.
 
-`python -m app.sync --check` only tests the Garmin connection and prints the result.
-Without it the job is still a placeholder until the real sync pull request lands.
+Every run first tests the Garmin connection and prints OK or FAIL. Until the real sync
+pull request lands, nothing else is fetched; `--check` skips the placeholder message.
 
 GARMIN_API_TOKEN holds the personal API key (not an access token).
 """
@@ -29,10 +29,10 @@ def check() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if "--check" in args:
-        return check()
-    print("Garmin sync is not implemented yet; nothing fetched.")
-    return 0
+    result = check()
+    if "--check" not in args:
+        print("Garmin sync is not implemented yet; nothing fetched.")
+    return result
 
 
 if __name__ == "__main__":
