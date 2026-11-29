@@ -49,3 +49,14 @@ def check_connection(api_key: str) -> list[str]:
     body = get_json(token, ACTIVITIES_PATH + "?start=0&limit=1")
     lines.append(f"OK: activity list answered ({len(body)} bytes)")
     return lines
+
+
+def list_activities(token: str, start: int = 0, limit: int = 50) -> list[dict]:
+    """One page of activity summaries, newest first."""
+    import json
+
+    body = get_json(token, f"{ACTIVITIES_PATH}?start={start}&limit={limit}")
+    data = json.loads(body)
+    if not isinstance(data, list):
+        raise GarminError("Garmin's activity list was not a list; the format may have changed")
+    return data
