@@ -11,7 +11,7 @@ and your Garmin personal API token.
 4. Pick the `btw-training` repo. Render reads `render.yaml` and lists three things:
    `btw-training-web`, `btw-training-sync` and `btw-training-db`.
 5. Render asks for the values marked secret:
-   - `GARMIN_API_TOKEN`: paste your Garmin token (for both the web service and the sync job).
+   - `GARMIN_API_TOKEN`: paste your Garmin personal API key (for both the web service and the sync job). The app exchanges it for a 24-hour access token on each run.
    - `DASHBOARD_PASSWORD_HASH`: leave empty for now; it comes with the login pull request.
 6. Check the plans shown: Starter for the web service, Basic for the database,
    region Singapore. Check the monthly total before you confirm (about $15 when this was written).
