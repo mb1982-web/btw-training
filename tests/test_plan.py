@@ -4,7 +4,7 @@ from app.plan import load_plan
 
 # Weekly running km as published in the training plan doc and its chart,
 # with weeks 1-8 as revised on 28 Nov 2026. Week 24 excludes the race itself.
-PUBLISHED_WEEKLY_KM = [19, 23, 27, 20, 29, 33, 36, 27, 46, 50, 54, 40,
+PUBLISHED_WEEKLY_KM = [19, 23, 27, 20, 29, 33, 36, 27, 41, 46, 51, 38,
                        57, 60, 50, 44, 62, 68, 70, 46, 66, 46, 32, 9]
 
 
