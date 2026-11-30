@@ -22,7 +22,7 @@ from app import db, garmin, wellness
 from app.activities import parse_activity
 
 PAGE_SIZE = 50
-MAX_PAGES = 20
+MAX_PAGES = 400  # 20,000 activities: more than any one athlete's whole history
 
 
 def _key() -> str | None:
@@ -59,10 +59,21 @@ def fetch_recent(token: str, days: int, now: datetime | None = None) -> list[dic
         batch = garmin.list_activities(token, start=page * PAGE_SIZE, limit=PAGE_SIZE)
         if not batch:
             break
-        found.extend(a for a in batch if _start(a) >= cutoff)
-        if min(_start(a) for a in batch) < cutoff or len(batch) < PAGE_SIZE:
+        dated = [a for a in batch if a.get("startTimeGMT") and a.get("startTimeLocal") and a.get("activityId")]
+        found.extend(a for a in dated if _start(a) >= cutoff)
+        if (dated and min(_start(a) for a in dated) < cutoff) or len(batch) < PAGE_SIZE:
             break
     return found
+
+
+def wellness_start(conn, end, days: int):
+    """First day to pull health data for. A long backfill starts 30 days before the first stored
+    activity instead of walking back through years the watch never covered."""
+    first = end - timedelta(days=days)
+    if days <= 400:
+        return first
+    earliest = conn.execute("SELECT min(local_date) FROM activities").fetchone()[0]
+    return max(first, earliest - timedelta(days=30)) if earliest else first
 
 
 def save_activity(conn, run_id: int, raw: dict) -> None:
@@ -115,12 +126,18 @@ def run_sync(days: int | None = None, trigger: str = "scheduled") -> int:
             print("OK: key exchanged for an access token (valid about 24 h)")
             activities = fetch_recent(token, days)
             print(f"OK: Garmin returned {len(activities)} activities from the last {days} days")
+            bad = []
             for a in activities:
-                save_activity(conn, run_id, a)
+                try:
+                    with conn.transaction():  # one odd old record must not sink the whole history
+                        save_activity(conn, run_id, a)
+                except Exception as err:  # noqa: BLE001
+                    bad.append(f"activity {a.get('activityId')}: {type(err).__name__}")
             conn.commit()
-            print(f"OK: saved {len(activities)} activities (sync run {run_id})")
+            print(f"OK: saved {len(activities) - len(bad)} of {len(activities)} activities (sync run {run_id})")
             end = datetime.now(timezone(timedelta(hours=8))).date()  # Bali local date
-            result = wellness.sync_wellness(conn, run_id, token, end - timedelta(days=days), end)
+            result = wellness.sync_wellness(conn, run_id, token, wellness_start(conn, end, days), end)
+            result["errors"] = bad + result["errors"]
             note = None
             if result["errors"]:
                 note = ("partial: " + "; ".join(result["errors"][:5]))[:500]
