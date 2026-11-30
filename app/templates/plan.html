@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import placeholder, n %}
+{% block content %}
+<h1>Training plan</h1>
+<p class="sub">{{ plan.race_name }} · race {{ plan.race_date.strftime('%a %d %b %Y') }} (date to be confirmed) · goal {{ plan.goal_time }} · plan version {{ plan.version }}</p>
+<p class="muted">Read-only. The plan changes only in the plan file, with your approval.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Week</th><th>Starts</th><th>Phase</th><th class="num">Planned km</th><th class="num">Done km</th><th class="num">Climb</th><th class="num">Gym</th><th>Tue</th><th>Thu</th><th>Sat</th><th>Sun</th><th>Focus</th></tr></thead>
+<tbody>
+{% for w in plan.weeks %}
+{% set bd = {} %}
+{% for s in w.sessions if s.is_run %}{% set _ = bd.update({s.day: s}) %}{% endfor %}
+<tr class="{{ 'current' if current and current.week == w.week else ('cut' if w.cutback) }}">
+<td><b>{{ w.week }}</b>{% if current and current.week == w.week %} <span class="pill">now</span>{% endif %}</td>
+<td>{{ w.start.strftime('%d %b') }}</td><td>{{ w.phase }}{% if w.cutback %} · light{% endif %}</td>
+<td class="num">{{ n(weekly_km[w.week], 0) }}</td>
+<td class="num">{% if w.start <= today %}{{ n(actuals[w.week], 1) }}{% else %}–{% endif %}</td>
+<td class="num">{{ w.climb_m }} m</td><td class="num">{{ w.gym_sessions }}</td>
+{% for d in ['tue','thu','sat','sun'] %}<td>{% if bd[d] %}{{ n(bd[d].target_km, 0) }}{% if bd[d].session_type == 'race' %} race{% endif %}{% else %}–{% endif %}</td>{% endfor %}
+<td>{{ w.focus }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p class="muted">Monday is rest. Gym is Wednesday (lower body) and Friday (upper body). Grey weeks are lighter on purpose. Week 24 total excludes race day.</p>
+
+<h2>Charts</h2>
+<div class="grid charts">
+{{ placeholder("Planned vs actual by week", "Two bars per week, with the cutback weeks marked.") }}
+{{ placeholder("Climb build-up", "Weekly climb against the race's 3,800 m.") }}
+</div>
+{% endblock %}

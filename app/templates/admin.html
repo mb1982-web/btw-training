@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sync_form, dt %}
+{% block head %}{% if sync.running %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
+{% block content %}
+{% if msg %}<div class="flash" role="status">{{ msg }}</div>{% endif %}
+<h1>Admin</h1>
+<p class="sub">Sync, connection status and stored data.</p>
+
+<div class="card">
+<div class="bar"><div><b>Sync from Garmin</b><div class="muted" style="font-size:14px">Pulls activities and daily health data. Safe to repeat; nothing is duplicated and your own notes are never overwritten. A longer pull is gentler to run overnight.</div></div>
+{{ sync_form(sync, '/admin', choices) }}</div></div>
+
+<h2>Status</h2>
+<div class="grid tiles">
+<div class="card tile"><div class="k">Garmin key</div><div class="v" style="font-size:20px">{{ 'set' if garmin_key_set else 'missing' }}</div><div class="n">Stored in Render, never shown here</div></div>
+<div class="card tile"><div class="k">Sync right now</div><div class="v" style="font-size:20px">{{ 'running' if sync.running else 'idle' }}</div><div class="n">Nightly run at 09:00 Bali</div></div>
+<div class="card tile"><div class="k">Last good sync</div><div class="v" style="font-size:20px">{{ dt(sync.last_ok.finished_at) if sync.last_ok else '–' }}</div><div class="n">UTC</div></div>
+</div>
+
+<h2>Recent sync runs</h2>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Started (UTC)</th><th>Trigger</th><th>Status</th><th class="num">Records</th><th>Notes</th></tr></thead>
+<tbody>
+{% for r in sync.runs %}
+<tr><td>{{ r.id }}</td><td>{{ dt(r.started_at) }}</td><td>{{ r.trigger }}</td>
+<td><span class="pill {{ 'ok' if r.status == 'ok' else ('bad' if r.status == 'failed' else 'run') }}">{{ r.status }}</span></td>
+<td class="num">{{ r.records_fetched }}</td><td>{{ r.error or '' }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No runs yet.</td></tr>{% endfor %}
+</tbody></table></div>
+
+<h2>Stored Garmin data</h2>
+<div class="scroll"><table>
+<thead><tr><th>Type</th><th class="num">Records</th><th>Latest fetch (UTC)</th></tr></thead>
+<tbody>
+{% for r in raw %}<tr><td>{{ r.data_type }}</td><td class="num">{{ r.n }}</td><td>{{ dt(r.latest) }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">Nothing stored yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

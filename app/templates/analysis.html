@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import placeholder, n %}
+{% block content %}
+<h1>Data analysis</h1>
+<p class="sub">Everything pulled from Garmin: {{ counts.total }} activities and {{ wellness|length }} days of health data.</p>
+
+<div class="grid charts">
+{{ placeholder("Weekly volume", "Running km and climb per week, all history.") }}
+{{ placeholder("Pace vs heart rate", "Easy-run efficiency over time: pace at a fixed heart rate.") }}
+{{ placeholder("Time in heart-rate zones", "Weekly minutes per zone, using your LTHR settings.") }}
+{{ placeholder("Sleep and recovery", "Sleep hours, score and HRV side by side with training load.") }}
+</div>
+
+<h2>Activities</h2>
+<div class="scroll"><table>
+<thead><tr><th>Date</th><th>Type</th><th>Name</th><th class="num">km</th><th class="num">Time</th><th class="num">Climb</th><th class="num">Avg HR</th><th class="num">Max HR</th><th class="num">Garmin load</th><th class="num">RPE</th></tr></thead>
+<tbody>
+{% for a in activities %}
+<tr><td>{{ a.local_date.strftime('%d %b %Y') }}</td><td>{{ a.activity_type }}</td><td>{{ a.name or '' }}</td>
+<td class="num">{{ n(a.distance_m / 1000 if a.distance_m is not none else none, 2) }}</td>
+<td class="num">{{ fmt_hours(a.duration_s) }}</td>
+<td class="num">{{ n(a.elev_gain_m, 0, ' m') }}</td>
+<td class="num">{{ a.avg_hr if a.avg_hr is not none else '–' }}</td><td class="num">{{ a.max_hr if a.max_hr is not none else '–' }}</td>
+<td class="num">{{ n(a.garmin_training_load, 0) }}</td><td class="num">{{ a.rpe if a.rpe is not none else '–' }}</td></tr>
+{% else %}<tr><td colspan="10" class="muted">No activities yet. Press Sync now on the dashboard.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if activities|length >= 1000 %}<p class="muted">Showing the newest 1,000.</p>{% endif %}
+
+<h2>Daily health data</h2>
+<div class="scroll"><table>
+<thead><tr><th>Date</th><th class="num">Resting HR</th><th class="num">HRV (ms)</th><th>HRV status</th><th class="num">Sleep</th><th class="num">Sleep score</th><th class="num">Body Battery high</th><th class="num">Body Battery low</th><th class="num">Stress avg</th></tr></thead>
+<tbody>
+{% for w in wellness %}
+<tr><td>{{ w.local_date.strftime('%a %d %b %Y') }}</td>
+<td class="num">{{ w.resting_hr if w.resting_hr is not none else '–' }}</td>
+<td class="num">{{ n(w.hrv_overnight_ms, 0) }}</td><td>{{ (w.hrv_status or '–')|lower }}</td>
+<td class="num">{{ fmt_hours(w.sleep_s) }}</td><td class="num">{{ w.sleep_score if w.sleep_score is not none else '–' }}</td>
+<td class="num">{{ w.body_battery_high if w.body_battery_high is not none else '–' }}</td><td class="num">{{ w.body_battery_low if w.body_battery_low is not none else '–' }}</td>
+<td class="num">{{ w.stress_avg if w.stress_avg is not none else '–' }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">No health data yet.</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="muted">A dash means Garmin held no value for that day, not that the number is zero.</p>
+{% endblock %}

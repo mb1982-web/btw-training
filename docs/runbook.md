@@ -39,3 +39,21 @@ address. Make sure GitHub notifications for `btw-training` are on.
 
 - Paste tokens or passwords into chat, issues, commits or files.
 - Commit FIT files, CSV exports or zips: they're health data.
+
+## Website password
+
+Every page except `/health` asks for one shared password. Until `DASHBOARD_PASSWORD` is set
+on the web service, the pages answer "password not set" and show no data.
+
+1. Render dashboard > `btw-training-web` > Environment > Add Environment Variable.
+2. Key `DASHBOARD_PASSWORD`, value a long passphrase (a password manager's generated one is best).
+3. Save. Render redeploys in about a minute.
+4. Open the site; the browser asks for a name and password. Type anything as the name and the passphrase as the password.
+
+Changing it later is the same steps. It is never stored in git.
+
+## Sync button
+
+The Sync button on the dashboard and Admin page runs the same sync as the nightly job inside the
+web service. "Last 365 days" takes about an hour; leave the page and check Admin later. If a deploy
+happens during a sync, the run is cut off; press Sync again.

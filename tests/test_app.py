@@ -9,5 +9,10 @@ def test_health():
     assert resp.json()["status"] == "ok"
 
 
-def test_api_docs_are_not_exposed():
-    assert TestClient(app).get("/docs").status_code == 404
+def test_api_docs_are_not_exposed(monkeypatch):
+    # with a password set and given, /docs still does not exist; without it the gate answers first
+    from base64 import b64encode
+
+    monkeypatch.setenv("DASHBOARD_PASSWORD", "x")
+    auth = {"Authorization": "Basic " + b64encode(b"u:x").decode()}
+    assert TestClient(app).get("/docs", headers=auth).status_code == 404
