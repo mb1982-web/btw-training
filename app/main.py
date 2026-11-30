@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from app import auth
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from app import db, stats
+from app import db, forecast, stats
 from app.plan import load_plan
 
 app = FastAPI(title="BTR training", docs_url=None, redoc_url=None, openapi_url=None)
@@ -163,6 +163,13 @@ def db_page(name: str, request: Request, build):
     return render(name, request, plan=plan, today=today, **ctx)
 
 
+def max_hr_setting() -> float:
+    """Latest max HR from config/athlete.yaml (never hard-coded here)."""
+    import yaml
+    cfg = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "athlete.yaml").read_text())
+    return float(sorted(cfg["settings"], key=lambda e: str(e["valid_from"]))[-1]["max_hr"])
+
+
 # ---------- pages ----------
 
 @app.get("/health")
@@ -184,6 +191,8 @@ def dashboard(request: Request):
             "progress": stats.plan_progress(plan, conn, today, ov),
             "health": stats.health_summary(conn, today),
             "counts": stats.activity_counts(conn, today),
+            "form": forecast.forecast(forecast.load_runs(conn), today, max_hr_setting()),
+            "hm": forecast.hm,
             "sync": stats.sync_state(conn),
             "next7": next7,
             "date_options": _date_options(today),
