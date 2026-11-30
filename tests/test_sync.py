@@ -105,3 +105,37 @@ def test_failure_is_recorded_and_exit_code_is_1(monkeypatch):
     with connect() as conn:
         status, error = conn.execute("SELECT status, error FROM sync_runs ORDER BY id DESC LIMIT 1").fetchone()
     assert status == "failed" and "401" in error and "secret-key" not in error
+
+
+def test_fetch_recent_skips_records_without_dates_and_pages_to_the_end(monkeypatch):
+    from datetime import datetime, timezone
+
+    from app import garmin, sync
+
+    def act(i, date):
+        return {"activityId": i, "startTimeGMT": f"{date} 05:00:00", "startTimeLocal": f"{date} 13:00:00"}
+
+    pages = {0: [act(i, "2020-01-02") for i in range(1, 51)],
+             50: [{"activityId": 999}] + [act(100 + i, "2019-05-05") for i in range(10)]}
+    monkeypatch.setattr(garmin, "list_activities", lambda token, start=0, limit=50: pages.get(start, []))
+    got = sync.fetch_recent("t", 7300, now=datetime(2026, 12, 1, tzinfo=timezone.utc))
+    assert len(got) == 60  # the dateless record is skipped, everything else is kept
+
+
+def test_wellness_start_for_long_backfill_uses_first_activity():
+    import os
+    from datetime import date
+
+    import pytest
+
+    if not os.environ.get("DATABASE_URL"):
+        pytest.skip("needs DATABASE_URL")
+    from app import db, sync
+
+    with db.connect() as conn:
+        db.apply_schema(conn)
+        earliest = conn.execute("SELECT min(local_date) FROM activities").fetchone()[0]
+        end = date(2026, 12, 1)
+        assert sync.wellness_start(conn, end, 7) == date(2026, 11, 24)
+        if earliest:
+            assert sync.wellness_start(conn, end, 20000) == date.fromordinal(earliest.toordinal() - 30)
