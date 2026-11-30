@@ -1,0 +1,14 @@
+{% macro placeholder(title, text) %}
+<div class="ph" role="img" aria-label="{{ title }}: chart not available yet"><b>{{ title }}</b><span>{{ text }}</span></div>
+{% endmacro %}
+{% macro sync_form(sync, back, choices=None) %}
+<form method="post" action="/sync" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<input type="hidden" name="back" value="{{ back }}">
+{% if choices %}<label for="days" class="muted">Pull</label>
+<select name="days" id="days">{% for d, label in choices.items() %}<option value="{{ d }}">{{ label }}</option>{% endfor %}</select>
+{% else %}<input type="hidden" name="days" value="7">{% endif %}
+<button class="btn" type="submit" {{ 'disabled' if sync.running }}>{{ 'Sync running…' if sync.running else 'Sync now' }}</button>
+</form>
+{% endmacro %}
+{% macro dt(v) %}{% if v %}{{ v.strftime('%d %b %H:%M') }}{% else %}–{% endif %}{% endmacro %}
+{% macro n(v, d=1, unit='') %}{% if v is none %}–{% else %}{{ '%.*f'|format(d, v|float) }}{{ unit }}{% endif %}{% endmacro %}
