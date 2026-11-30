@@ -10,6 +10,13 @@
 <div class="bar"><div><b>Sync from Garmin</b><div class="muted" style="font-size:14px">Pulls activities and daily health data. Safe to repeat; nothing is duplicated and your own notes are never overwritten. A longer pull is gentler to run overnight.</div></div>
 {{ sync_form(sync, '/admin', choices) }}</div></div>
 
+<div class="card">
+<b>Load a Garmin data export</b>
+<div class="muted" style="font-size:14px;margin:6px 0 10px">Garmin account &rarr; Data Management &rarr; Export. Zip the downloaded <code>DI_CONNECT</code> folder (or just its JSON files for activities, training readiness, acute load, daily summaries, sleep and health status) and upload it. Activities already stored are skipped; empty health fields are filled, nothing is overwritten.</div>
+<form method="post" action="/import" enctype="multipart/form-data" class="bar" style="gap:10px">
+<input type="file" name="file" accept=".zip" required>
+<button type="submit">Import export</button></form></div>
+
 <h2>Status</h2>
 <div class="grid tiles">
 <div class="card tile"><div class="k">Garmin key</div><div class="v" style="font-size:20px">{{ 'set' if garmin_key_set else 'missing' }}</div><div class="n">Stored in Render, never shown here</div></div>

@@ -18,7 +18,7 @@ import urllib.parse
 from urllib.parse import urlparse
 
 import psycopg
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 
 from app import auth
@@ -229,6 +229,27 @@ def admin(request: Request):
             "msg": request.query_params.get("msg"),
         }
     return db_page("admin.html", request, build)
+
+
+# ---------- Garmin export upload ----------
+
+@app.post("/import")
+async def import_export(request: Request, file: UploadFile = File(...)):
+    from app import garmin_export
+    data = await file.read(garmin_export.MAX_ZIP_BYTES + 1)
+    if len(data) > garmin_export.MAX_ZIP_BYTES:
+        return RedirectResponse("/admin?msg=That+zip+is+over+200+MB.+Zip+only+the+JSON+files+listed+here.", status_code=303)
+
+    def work():
+        with db.connect() as conn:
+            return garmin_export.run_import(conn, data)
+    try:
+        counts = await asyncio.get_running_loop().run_in_executor(None, work)
+    except Exception as err:  # noqa: BLE001
+        return RedirectResponse(f"/admin?msg={urllib.parse.quote('Import failed: ' + type(err).__name__)}", status_code=303)
+    msg = (f"Imported: {counts['activities_added']} new activities of {counts['activities_in_export']} in the export, "
+           f"{counts['days']} days of health data.")
+    return RedirectResponse(f"/admin?msg={urllib.parse.quote(msg)}", status_code=303)
 
 
 # ---------- moving and skipping sessions ----------

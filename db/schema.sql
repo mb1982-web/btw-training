@@ -195,3 +195,10 @@ CREATE TABLE IF NOT EXISTS recommendations (
 );
 
 COMMIT;
+
+
+-- ---------- Garmin's own load numbers (from the data export) ----------
+ALTER TABLE daily_wellness ADD COLUMN IF NOT EXISTS acute_load      integer;
+ALTER TABLE daily_wellness ADD COLUMN IF NOT EXISTS chronic_load    integer;
+ALTER TABLE daily_wellness ADD COLUMN IF NOT EXISTS acwr            numeric(4,2);
+ALTER TABLE daily_wellness ADD COLUMN IF NOT EXISTS acwr_status     text;
