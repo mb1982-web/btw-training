@@ -31,9 +31,10 @@
 <div class="card tile"><div class="k">Last 7 days, running</div>
 <div class="v">{{ n(counts.run_km_7, 1) }}<small> km</small></div>
 <div class="n">{{ n(counts.climb_7, 0) }} m climb · 28 days: {{ n(counts.run_km_28, 0) }} km</div></div>
-<div class="card tile"><div class="k">Finish estimate</div>
-<div class="v">–</div>
-<div class="n">Goal {{ plan.goal_time }}. No estimate until we agree the formula.</div></div>
+<div class="card tile"><div class="k">Finish estimate (form check)</div>
+{% set b = form.targets|selectattr('name','equalto','BTR 60K')|first %}
+<div class="v" style="font-size:22px">{% if b %}{{ hm(b.median_min) }}<small> h</small>{% else %}–{% endif %}</div>
+<div class="n">{% if b %}80% range {{ hm(b.low_min) }}–{{ hm(b.high_min) }} · rough, far beyond the distance checked · goal {{ plan.goal_time }}{% else %}Needs {{ form.min_runs }}+ runs of 5 km+ in 90 days; you have {{ form.n_runs }}. Goal {{ plan.goal_time }}.{% endif %}</div></div>
 <div class="card tile"><div class="k">Resting heart rate</div>
 <div class="v">{% if health.latest %}{{ health.latest.resting_hr if health.latest.resting_hr is not none else '–' }}<small> bpm</small>{% else %}–{% endif %}</div>
 <div class="n">7-day avg {{ n(health.avg.rhr_7, 0) }} · 28-day avg {{ n(health.avg.rhr_28, 0) }}</div></div>
@@ -47,6 +48,15 @@
 <div class="v">{% if health.latest and health.latest.body_battery_high is not none %}{{ health.latest.body_battery_high }}{% else %}–{% endif %}</div>
 <div class="n">{% if health.latest %}day {{ health.latest.local_date.strftime('%d %b') }}{% if health.latest.body_battery_low is not none %} · low {{ health.latest.body_battery_low }}{% endif %}{% endif %}</div></div>
 </div>
+
+{% if form.targets %}
+<h2>Form check</h2>
+<div class="card"><div class="scroll"><table>
+<thead><tr><th>If you raced today</th><th class="num">Forecast</th><th class="num">80% range</th></tr></thead>
+<tbody>{% for t in form.targets %}<tr><td>{{ t.name }}{% if t.extrapolated %} <span class="muted">(rough)</span>{% endif %}</td>
+<td class="num">{{ hm(t.median_min) }}</td><td class="num">{{ hm(t.low_min) }}–{{ hm(t.high_min) }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="muted" style="font-size:13px;margin-top:8px">From {{ form.n_runs }} runs in the last 90 days (pace vs heart rate, distance and climb). Past races came out 3–10% faster than this method predicted, so it errs slow. Based on four races only; sleep and HRV are not used. {{ form.formula_version }}</div></div>
+{% endif %}
 
 <h2>Next 7 days</h2>
 <p class="sub">Trained on a different day than planned? Move the session to the day you did it, or skip it. The plan file is not touched; weekly km above follow your changes.</p>
