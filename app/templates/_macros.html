@@ -12,3 +12,13 @@
 {% endmacro %}
 {% macro dt(v) %}{% if v %}{{ v.strftime('%d %b %H:%M') }}{% else %}–{% endif %}{% endmacro %}
 {% macro n(v, d=1, unit='') %}{% if v is none %}–{% else %}{{ '%.*f'|format(d, v|float) }}{{ unit }}{% endif %}{% endmacro %}
+{% macro change(s, options, back, default) %}
+<form method="post" action="/plan/change" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+<input type="hidden" name="orig_date" value="{{ s.orig.isoformat() }}"><input type="hidden" name="stype" value="{{ s.type }}"><input type="hidden" name="back" value="{{ back }}">
+{% if s.status == 'skipped' %}<button class="btn sm alt" name="action" value="restore" type="submit">Restore</button>
+{% else %}<select name="new_date" aria-label="Move {{ s.label }} to" style="padding:3px;font-size:13px">{% for v, l in options %}<option value="{{ v }}" {{ 'selected' if v == default }}>{{ l }}</option>{% endfor %}</select>
+<button class="btn sm" name="action" value="move" type="submit">Move</button>
+<button class="btn sm alt" name="action" value="skip" type="submit">Skip</button>
+{% if s.status == 'moved' %}<button class="btn sm alt" name="action" value="restore" type="submit">Undo move</button>{% endif %}{% endif %}
+</form>
+{% endmacro %}

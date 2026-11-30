@@ -5,7 +5,7 @@ import pytest
 EXPECTED_TABLES = {
     "sync_runs", "garmin_raw", "activities", "daily_wellness", "athlete_settings",
     "plan_versions", "planned_sessions", "session_matches",
-    "daily_load", "weekly_summary", "recommendations",
+    "daily_load", "weekly_summary", "recommendations", "plan_overrides", "plan_override_log",
 }
 
 pytestmark = pytest.mark.skipif(

@@ -7,11 +7,12 @@ Everything here is derived on the fly from the clean tables and the plan file.
 from __future__ import annotations
 
 import datetime as dt
+from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
 from app.plan import Plan, Session
 
-FORMULA_VERSION = "web-stats-1"
+FORMULA_VERSION = "web-stats-2"
 RUN_TYPES = ("run", "trail_run")
 DONE_SHARE = 0.5  # a planned run counts as done when a run of at least half the planned km exists that day
 
@@ -28,16 +29,66 @@ def session_label(s: Session) -> str:
     return names.get(s.session_type, s.session_type.title())
 
 
-def upcoming(plan: Plan, today: dt.date, days: int = 7) -> list[dict]:
-    """One row per calendar day, today first. Days with no planned session are rest days."""
-    by_date: dict[dt.date, list[Session]] = {}
+@dataclass(frozen=True)
+class Eff:
+    """A planned session after the athlete's moves and skips."""
+    s: Session
+    date: dt.date          # where it sits now
+    status: str            # planned | moved | skipped
+
+
+def load_overrides(conn) -> dict:
+    cur = conn.execute("SELECT orig_date, session_type, action, new_date FROM plan_overrides")
+    return {(r[0], r[1]): (r[2], r[3]) for r in cur.fetchall()}
+
+
+def effective(plan: Plan, overrides: dict | None) -> list[Eff]:
+    out = []
     for s in plan.sessions():
-        by_date.setdefault(s.date, []).append(s)
+        action, new_date = (overrides or {}).get((s.date, s.session_type), (None, None))
+        if action == "skip":
+            out.append(Eff(s, s.date, "skipped"))
+        elif action == "move" and new_date:
+            out.append(Eff(s, new_date, "moved"))
+        else:
+            out.append(Eff(s, s.date, "planned"))
+    return out
+
+
+def _is_race(s: Session, plan: Plan) -> bool:
+    return s.session_type == "race" or s.date == plan.race_date
+
+
+def validate_change(plan: Plan, today: dt.date, orig: dt.date, stype: str, action: str,
+                    new_date: dt.date | None) -> str | None:
+    """None when the change is allowed, else a plain-words reason."""
+    session = next((s for s in plan.sessions() if s.date == orig and s.session_type == stype), None)
+    if session is None:
+        return "That session is not in the plan."
+    if action == "restore":
+        return None
+    if _is_race(session, plan):
+        return "The race itself cannot be moved or skipped here."
+    if action == "skip":
+        return None
+    if action != "move" or new_date is None:
+        return "Unknown change."
+    if new_date == orig:
+        return "Pick a different day."
+    last = plan.race_date - dt.timedelta(days=1)
+    if not (max(plan.plan_start, today - dt.timedelta(days=14)) <= new_date <= last):
+        return "Pick a day inside the plan (up to 14 days back, before race day)."
+    return None
+
+
+def upcoming(plan: Plan, today: dt.date, days: int = 7, overrides: dict | None = None) -> list[dict]:
+    """One row per calendar day, today first. Days with no planned session are rest days."""
+    effs = effective(plan, overrides)
     rows = []
     for i in range(days):
         d = today + dt.timedelta(days=i)
         week = plan.week_for(d)
-        sessions = by_date.get(d, [])
+        here = [e for e in effs if (e.date == d and e.status != "skipped") or (e.status == "skipped" and e.s.date == d)]
         rows.append({
             "date": d,
             "weekday": d.strftime("%a"),
@@ -45,12 +96,40 @@ def upcoming(plan: Plan, today: dt.date, days: int = 7) -> list[dict]:
             "phase": week.phase if week else None,
             "in_plan": week is not None,
             "sessions": [
-                {"label": session_label(s), "km": s.target_km, "climb": s.target_climb_m,
-                 "note": s.description, "type": s.session_type, "key": s.is_key}
-                for s in sessions
+                {"label": session_label(e.s), "km": e.s.target_km, "climb": e.s.target_climb_m,
+                 "note": e.s.description, "type": e.s.session_type, "key": e.s.is_key,
+                 "status": e.status, "orig": e.s.date, "moved_from": e.s.date if e.status == "moved" else None,
+                 "can_change": not _is_race(e.s, plan), "done": False}
+                for e in here
             ],
         })
     return rows
+
+
+def mark_done_today(conn, rows: list[dict], today: dt.date) -> None:
+    """Flag today's sessions that already have a matching Garmin activity (simple same-day rule)."""
+    km = run_km_by_date(conn, today, today).get(today, 0.0)
+    strength = conn.execute(
+        "SELECT count(*) FROM activities WHERE local_date = %s AND activity_type = 'strength'", (today,)
+    ).fetchone()[0]
+    for row in rows:
+        if row["date"] != today:
+            continue
+        for s in row["sessions"]:
+            if s["status"] == "skipped":
+                continue
+            if s["type"] == "gym":
+                s["done"] = strength > 0
+            elif s["km"]:
+                s["done"] = km >= DONE_SHARE * s["km"]
+
+
+def week_km(plan: Plan, effs: list[Eff], week_start: dt.date) -> float:
+    """Planned running km sitting in the Mon-Sun window, after moves and skips (race day excluded)."""
+    end = week_start + dt.timedelta(days=7)
+    return round(sum(e.s.target_km or 0 for e in effs
+                     if e.s.is_run and e.status != "skipped" and week_start <= e.date < end
+                     and e.s.date != plan.race_date), 1)
 
 
 def _fetch(conn, sql, params=()):
@@ -69,27 +148,28 @@ def run_km_by_date(conn, start: dt.date, end: dt.date) -> dict[dt.date, float]:
     return {r["local_date"]: float(r["km"] or 0) for r in rows}
 
 
-def plan_progress(plan: Plan, conn, today: dt.date) -> dict:
-    """Planned runs up to and including yesterday, and how many had a matching run.
-
-    Today is not counted as missed. Formula: web-stats-1.
-    """
-    past = [s for s in plan.sessions() if s.is_run and s.date < today and s.session_type != "rest"
-            and (s.target_km or 0) > 0]
+def plan_progress(plan: Plan, conn, today: dt.date, overrides: dict | None = None) -> dict:
+    """Planned runs up to and including yesterday (after moves; skipped ones leave the count),
+    and how many had a matching run. Today is not counted as missed. Formula: web-stats-2."""
+    effs = effective(plan, overrides)
+    past = [e for e in effs if e.s.is_run and e.status != "skipped" and e.date < today
+            and e.s.session_type != "rest" and (e.s.target_km or 0) > 0]
+    skipped = sum(1 for e in effs if e.s.is_run and e.status == "skipped" and e.s.date < today)
     if not past:
-        return {"planned": 0, "done": 0, "pct": None, "km_planned": 0.0, "km_done": 0.0}
-    km = run_km_by_date(conn, min(s.date for s in past), max(s.date for s in past))
-    done = [s for s in past if km.get(s.date, 0) >= DONE_SHARE * (s.target_km or 0)]
+        return {"planned": 0, "done": 0, "pct": None, "km_planned": 0.0, "km_done": 0.0, "skipped": skipped}
+    km = run_km_by_date(conn, min(e.date for e in past), max(e.date for e in past))
+    done = [e for e in past if km.get(e.date, 0) >= DONE_SHARE * (e.s.target_km or 0)]
     return {
         "planned": len(past),
         "done": len(done),
         "pct": round(100 * len(done) / len(past)),
-        "km_planned": round(sum(s.target_km for s in past), 1),
-        "km_done": round(sum(km.get(s.date, 0) for s in past), 1),
+        "km_planned": round(sum(e.s.target_km for e in past), 1),
+        "km_done": round(sum(km.get(e.date, 0) for e in past), 1),
+        "skipped": skipped,
     }
 
 
-def week_summary(plan: Plan, conn, today: dt.date) -> dict | None:
+def week_summary(plan: Plan, conn, today: dt.date, overrides: dict | None = None) -> dict | None:
     week = plan.week_for(today)
     if week is None:
         return None
@@ -97,7 +177,8 @@ def week_summary(plan: Plan, conn, today: dt.date) -> dict | None:
     km = run_km_by_date(conn, week.start, end)
     return {
         "week": week.week, "phase": week.phase, "focus": week.focus, "cutback": week.cutback,
-        "km_planned": plan.weekly_run_km(week.week), "km_done": round(sum(km.values()), 1),
+        "km_planned": week_km(plan, effective(plan, overrides), week.start),
+        "km_original": plan.weekly_run_km(week.week), "km_done": round(sum(km.values()), 1),
         "climb_planned": week.climb_m,
     }
 
