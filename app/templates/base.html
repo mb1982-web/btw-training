@@ -61,7 +61,7 @@ select{font:inherit;padding:8px;border-radius:6px;border:1px solid var(--line)}
 <a href="/analysis" class="{{ 'on' if page=='analysis' }}">Data analysis</a>
 <a href="/plan" class="{{ 'on' if page=='plan' }}">Training plan</a>
 <a href="/admin" class="{{ 'on' if page=='admin' }}">Admin</a>
-</nav></div></header>
+</nav>{% if page != "login" and signed_in %}<form method="post" action="/logout" style="margin-left:auto"><button class="btn" style="background:#333;padding:6px 12px" type="submit">Sign out</button></form>{% endif %}</div></header>
 <main>
 {% block content %}{% endblock %}
 <p class="foot">Plan version {{ plan.version }} · numbers use formula {{ formula_version }} · times in {{ plan.timezone }}</p>

@@ -57,3 +57,20 @@ Changing it later is the same steps. It is never stored in git.
 The Sync button on the dashboard and Admin page runs the same sync as the nightly job inside the
 web service. "Last 365 days" takes about an hour; leave the page and check Admin later. If a deploy
 happens during a sync, the run is cut off; press Sync again.
+
+## Google sign-in
+
+Replaces the shared password. Once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set, the password
+stops working and only the Google accounts in `ALLOWED_EMAILS` get in.
+
+1. console.cloud.google.com > create or pick a project > APIs & Services > OAuth consent screen:
+   User type External, app name "BTR training", your e-mail as support and contact. Leave it in Testing
+   and add your own Gmail under Test users (so nobody else can sign in even by guessing the link).
+2. APIs & Services > Credentials > Create credentials > OAuth client ID > Web application.
+   Authorised redirect URI: `https://btw-training-web.onrender.com/auth/callback` (exactly).
+3. Copy the client ID and client secret.
+4. Render > `btw-training-web` > Environment: add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
+   `ALLOWED_EMAILS` (your Gmail address). Save; Render redeploys.
+5. Open the site: it shows "Sign in with Google". Sign-in lasts 14 days; "Sign out" ends it.
+
+If sign-in breaks, delete `GOOGLE_CLIENT_ID` to fall back to the shared password.
