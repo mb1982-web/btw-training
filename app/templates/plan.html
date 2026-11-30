@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import placeholder, n %}
 {% block content %}
+{% if msg %}<div class="flash" role="status">{{ msg }}</div>{% endif %}
 <h1>Training plan</h1>
 <p class="sub">{{ plan.race_name }} · race {{ plan.race_date.strftime('%a %d %b %Y') }} (date to be confirmed) · goal {{ plan.goal_time }} · plan version {{ plan.version }}</p>
 <p class="muted">Read-only. The plan changes only in the plan file, with your approval.</p>
@@ -14,7 +15,7 @@
 <tr class="{{ 'current' if current and current.week == w.week else ('cut' if w.cutback) }}">
 <td><b>{{ w.week }}</b>{% if current and current.week == w.week %} <span class="pill">now</span>{% endif %}</td>
 <td>{{ w.start.strftime('%d %b') }}</td><td>{{ w.phase }}{% if w.cutback %} · light{% endif %}</td>
-<td class="num">{{ n(weekly_km[w.week], 0) }}</td>
+<td class="num">{{ n(weekly_km[w.week], 0) }}{% if weekly_km[w.week] != original_km[w.week] %}<div class="muted" style="font-size:12px">plan {{ n(original_km[w.week], 0) }}</div>{% endif %}</td>
 <td class="num">{% if w.start <= today %}{{ n(actuals[w.week], 1) }}{% else %}–{% endif %}</td>
 <td class="num">{{ w.climb_m }} m</td><td class="num">{{ w.gym_sessions }}</td>
 {% for d in ['tue','thu','sat','sun'] %}<td>{% if bd[d] %}{{ n(bd[d].target_km, 0) }}{% if bd[d].session_type == 'race' %} race{% endif %}{% else %}–{% endif %}</td>{% endfor %}
@@ -22,6 +23,15 @@
 {% endfor %}
 </tbody></table></div>
 <p class="muted">Monday is rest. Gym is Wednesday (lower body) and Friday (upper body). Grey weeks are lighter on purpose. Week 24 total excludes race day.</p>
+
+<h2>Your changes to the calendar</h2>
+{% if changes %}<div class="scroll"><table>
+<thead><tr><th>Planned session</th><th>What you did</th><th></th></tr></thead><tbody>
+{% for (od, st), (act, nd) in changes %}
+<tr><td>{{ st }} · {{ od.strftime('%a %d %b') }}</td><td>{% if act == 'move' %}Moved to {{ nd.strftime('%a %d %b') }}{% else %}Skipped{% endif %}</td>
+<td><form method="post" action="/plan/change"><input type="hidden" name="orig_date" value="{{ od.isoformat() }}"><input type="hidden" name="stype" value="{{ st }}"><input type="hidden" name="back" value="/plan"><button class="btn sm alt" name="action" value="restore" type="submit">Restore</button></form></td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}<p class="muted">No changes. Move or skip sessions from the dashboard's next 7 days.</p>{% endif %}
 
 <h2>Charts</h2>
 <div class="grid charts">

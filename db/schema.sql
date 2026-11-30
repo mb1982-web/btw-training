@@ -127,6 +127,28 @@ CREATE TABLE IF NOT EXISTS session_matches (
     UNIQUE (planned_session_id, activity_id)
 );
 
+-- Athlete changes to the calendar. The plan file is never edited for these: an override says
+-- "this planned session (original date + type) moved to another day, or was skipped".
+-- Keyed by the original date and type so a plan version bump does not lose them.
+CREATE TABLE IF NOT EXISTS plan_overrides (
+    orig_date     date        NOT NULL,
+    session_type  text        NOT NULL,
+    action        text        NOT NULL CHECK (action IN ('move', 'skip')),
+    new_date      date,
+    updated_at    timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (orig_date, session_type),
+    CHECK ((action = 'move') = (new_date IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS plan_override_log (
+    id            bigserial PRIMARY KEY,
+    at            timestamptz NOT NULL DEFAULT now(),
+    orig_date     date NOT NULL,
+    session_type  text NOT NULL,
+    action        text NOT NULL CHECK (action IN ('move', 'skip', 'restore')),
+    new_date      date
+);
+
 -- ---------- derived ----------
 
 CREATE TABLE IF NOT EXISTS daily_load (

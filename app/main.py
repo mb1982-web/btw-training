@@ -145,7 +145,7 @@ def render(name: str, request: Request, status: int = 200, **ctx) -> HTMLRespons
     plan = ctx.pop("plan", None) or load_plan()
     html = templates.get_template(name).render(
         page=name.removesuffix(".html"), plan=plan, path=request.url.path,
-        formula_version=stats.FORMULA_VERSION, fmt_hours=stats.fmt_hours,
+        formula_version=stats.FORMULA_VERSION, fmt_hours=stats.fmt_hours, one_day=dt.timedelta(days=1),
         signed_in=auth.google_configured() and bool(auth.session_email(request.cookies.get(auth.SESSION_COOKIE))), **ctx,
     )
     return HTMLResponse(html, status_code=status)
@@ -175,14 +175,18 @@ def health() -> dict:
 def dashboard(request: Request):
     def build(plan, conn, today):
         days_to_race = (plan.race_date - today).days
+        ov = stats.load_overrides(conn)
+        next7 = stats.upcoming(plan, today, 7, ov)
+        stats.mark_done_today(conn, next7, today)
         return {
             "days_to_race": days_to_race,
-            "week": stats.week_summary(plan, conn, today),
-            "progress": stats.plan_progress(plan, conn, today),
+            "week": stats.week_summary(plan, conn, today, ov),
+            "progress": stats.plan_progress(plan, conn, today, ov),
             "health": stats.health_summary(conn, today),
             "counts": stats.activity_counts(conn, today),
             "sync": stats.sync_state(conn),
-            "next7": stats.upcoming(plan, today, 7),
+            "next7": next7,
+            "date_options": _date_options(today),
             "msg": request.query_params.get("msg"),
         }
     return db_page("dashboard.html", request, build)
@@ -205,8 +209,13 @@ def analysis(request: Request):
 @app.get("/plan", response_class=HTMLResponse)
 def plan_page(request: Request):
     def build(plan, conn, today):
+        ov = stats.load_overrides(conn)
+        effs = stats.effective(plan, ov)
+        changes = sorted(ov.items(), key=lambda kv: kv[0])
         return {"actuals": stats.weekly_actuals(plan, conn), "current": plan.week_for(today),
-                "weekly_km": {w.week: plan.weekly_run_km(w.week) for w in plan.weeks}}
+                "weekly_km": {w.week: stats.week_km(plan, effs, w.start) for w in plan.weeks},
+                "original_km": {w.week: plan.weekly_run_km(w.week) for w in plan.weeks},
+                "changes": changes, "msg": request.query_params.get("msg")}
     return db_page("plan.html", request, build)
 
 
@@ -220,6 +229,48 @@ def admin(request: Request):
             "msg": request.query_params.get("msg"),
         }
     return db_page("admin.html", request, build)
+
+
+# ---------- moving and skipping sessions ----------
+
+def _date_options(today: dt.date) -> list[tuple[str, str]]:
+    return [((d := today + dt.timedelta(days=i)).isoformat(), d.strftime("%a %d %b")) for i in range(-7, 15)]
+
+
+@app.post("/plan/change")
+def plan_change(request: Request, action: str = Form(...), orig_date: str = Form(...), stype: str = Form(...),
+                new_date: str = Form(""), back: str = Form("/")):
+    back = back if back in ("/", "/plan") else "/"
+    plan = load_plan()
+    today = stats.today_local(plan)
+    try:
+        orig = dt.date.fromisoformat(orig_date)
+        new = dt.date.fromisoformat(new_date) if new_date else None
+    except ValueError:
+        return RedirectResponse(f"{back}?msg=Bad+date", status_code=303)
+    problem = stats.validate_change(plan, today, orig, stype, action, new)
+    if problem:
+        return RedirectResponse(f"{back}?msg={urllib.parse.quote(problem)}", status_code=303)
+    try:
+        with db.connect() as conn:
+            if action == "restore":
+                conn.execute("DELETE FROM plan_overrides WHERE orig_date = %s AND session_type = %s", (orig, stype))
+            else:
+                conn.execute(
+                    """INSERT INTO plan_overrides (orig_date, session_type, action, new_date) VALUES (%s, %s, %s, %s)
+                       ON CONFLICT (orig_date, session_type) DO UPDATE
+                       SET action = EXCLUDED.action, new_date = EXCLUDED.new_date, updated_at = now()""",
+                    (orig, stype, action, new if action == "move" else None),
+                )
+            conn.execute(
+                "INSERT INTO plan_override_log (orig_date, session_type, action, new_date) VALUES (%s, %s, %s, %s)",
+                (orig, stype, action, new if action == "move" else None),
+            )
+            conn.commit()
+    except psycopg.Error:
+        return RedirectResponse(f"{back}?msg=Database+not+reachable", status_code=303)
+    done = {"move": "Session+moved", "skip": "Session+skipped", "restore": "Session+restored"}[action]
+    return RedirectResponse(f"{back}?msg={done}", status_code=303)
 
 
 # ---------- sync button ----------

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import placeholder, sync_form, dt, n %}
+{% from "_macros.html" import placeholder, sync_form, dt, n, change %}
 {% block head %}{% if sync.running %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
 {% block content %}
 {% if msg %}<div class="flash" role="status">{{ msg }}</div>{% endif %}
@@ -24,13 +24,16 @@
 <div class="grid tiles">
 <div class="card tile"><div class="k">This week, running</div>
 <div class="v">{% if week %}{{ n(week.km_done, 1) }}<small> / {{ n(week.km_planned, 0) }} km</small>{% else %}–{% endif %}</div>
-<div class="n">{% if week %}{{ n(week.climb_planned, 0) }} m climb planned{% endif %}</div></div>
+<div class="n">{% if week %}{{ n(week.climb_planned, 0) }} m climb planned{% if week.km_planned != week.km_original %} · plan said {{ n(week.km_original, 0) }} km, changed by you{% endif %}{% endif %}</div></div>
 <div class="card tile"><div class="k">Plan completion so far</div>
 <div class="v">{% if progress.pct is none %}–{% else %}{{ progress.pct }}<small>%</small>{% endif %}</div>
-<div class="n">{% if progress.planned %}{{ progress.done }} of {{ progress.planned }} planned runs · {{ n(progress.km_done,0) }} of {{ n(progress.km_planned,0) }} km{% else %}No planned runs yet{% endif %}</div></div>
+<div class="n">{% if progress.planned %}{{ progress.done }} of {{ progress.planned }} planned runs · {{ n(progress.km_done,0) }} of {{ n(progress.km_planned,0) }} km{% if progress.skipped %} · {{ progress.skipped }} skipped{% endif %}{% else %}No planned runs yet{% endif %}</div></div>
 <div class="card tile"><div class="k">Last 7 days, running</div>
 <div class="v">{{ n(counts.run_km_7, 1) }}<small> km</small></div>
 <div class="n">{{ n(counts.climb_7, 0) }} m climb · 28 days: {{ n(counts.run_km_28, 0) }} km</div></div>
+<div class="card tile"><div class="k">Finish estimate</div>
+<div class="v">–</div>
+<div class="n">Goal {{ plan.goal_time }}. No estimate until we agree the formula.</div></div>
 <div class="card tile"><div class="k">Resting heart rate</div>
 <div class="v">{% if health.latest %}{{ health.latest.resting_hr if health.latest.resting_hr is not none else '–' }}<small> bpm</small>{% else %}–{% endif %}</div>
 <div class="n">7-day avg {{ n(health.avg.rhr_7, 0) }} · 28-day avg {{ n(health.avg.rhr_28, 0) }}</div></div>
@@ -46,21 +49,25 @@
 </div>
 
 <h2>Next 7 days</h2>
+<p class="sub">Trained on a different day than planned? Move the session to the day you did it, or skip it. The plan file is not touched; weekly km above follow your changes.</p>
 <div class="scroll"><table>
-<thead><tr><th>Day</th><th>Session</th><th class="num">km</th><th class="num">Climb</th><th>Notes</th></tr></thead>
+<thead><tr><th>Day</th><th>Session</th><th class="num">km</th><th class="num">Climb</th><th>Notes</th><th>Change</th></tr></thead>
 <tbody>
 {% for d in next7 %}
 {% if d.sessions %}{% for s in d.sessions %}
 <tr class="{{ 'today' if d.date == today }}">
 <td>{{ d.weekday }} {{ d.date.strftime('%d %b') }}{% if d.date == today %} <span class="pill">today</span>{% endif %}</td>
-<td>{{ s.label }}{% if s.key %} <span class="pill run">key</span>{% endif %}</td>
+<td><span class="{{ 'struck' if s.status == 'skipped' }}">{{ s.label }}</span>{% if s.key and s.status != 'skipped' %} <span class="pill run">key</span>{% endif %}
+{% if s.status == 'moved' %} <span class="pill">moved from {{ s.moved_from.strftime('%a %d %b') }}</span>{% elif s.status == 'skipped' %} <span class="pill bad">skipped</span>{% endif %}
+{% if s.done %} <span class="pill ok">done</span>{% endif %}</td>
 <td class="num">{{ n(s.km, 0) if s.km else '–' }}</td>
 <td class="num">{{ ('+' ~ s.climb ~ ' m') if s.climb else '–' }}</td>
-<td>{{ s.note or '' }}</td></tr>
+<td>{{ s.note or '' }}</td>
+<td>{% if s.can_change %}{{ change(s, date_options, '/', (d.date + one_day).isoformat()) }}{% endif %}</td></tr>
 {% endfor %}
 {% else %}
 <tr class="{{ 'today' if d.date == today }}"><td>{{ d.weekday }} {{ d.date.strftime('%d %b') }}{% if d.date == today %} <span class="pill">today</span>{% endif %}</td>
-<td class="muted">{{ 'Rest' if d.in_plan else 'Outside the plan' }}</td><td class="num">–</td><td class="num">–</td><td></td></tr>
+<td class="muted">{{ 'Rest' if d.in_plan else 'Outside the plan' }}</td><td class="num">–</td><td class="num">–</td><td></td><td></td></tr>
 {% endif %}
 {% endfor %}
 </tbody></table></div>
@@ -73,6 +80,7 @@
 {{ placeholder("Readiness", "A daily score from HRV, resting HR, sleep and Body Battery. Garmin does not share its own readiness score.") }}
 {{ placeholder("Exertion", "Training load per week against your 4-week average, to catch jumps early.") }}
 {{ placeholder("HRV and resting HR trend", "Overnight HRV and resting HR over 90 days with a baseline band.") }}
+{{ placeholder("Finish estimate over time", "Projected finish time week by week against the 13:00 goal, once the formula is agreed.") }}
 {{ placeholder("Plan adjustments", "Suggested changes with the reason; nothing changes without your approval.") }}
 </div>
 {% endblock %}
