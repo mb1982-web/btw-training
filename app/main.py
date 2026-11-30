@@ -1,8 +1,8 @@
 """Web app: dashboard, data analysis, training plan and admin pages.
 
-Every page except /health sits behind one shared password (DASHBOARD_PASSWORD, set in the
-Render dashboard, never in git). Without that variable the pages refuse to open, so health
-data is never served by mistake.
+Every page except /health needs sign-in: Google (see app/auth.py) or, until that is set up, one
+shared password (DASHBOARD_PASSWORD). With neither configured the pages refuse to open, so
+health data is never served by mistake.
 """
 
 from __future__ import annotations
@@ -14,11 +14,14 @@ import os
 import threading
 from base64 import b64decode
 from pathlib import Path
+import urllib.parse
 from urllib.parse import urlparse
 
 import psycopg
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+
+from app import auth
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app import db, stats
@@ -51,27 +54,89 @@ def _authorised(request: Request, password: str) -> bool:
     return hmac.compare_digest(supplied.encode(), password.encode())
 
 
+OPEN_PATHS = ("/health", "/login", "/auth/google", "/auth/callback")
+
+
+def _redirect_uri(request: Request) -> str:
+    # Behind Render's proxy the scheme is https; build the address from the Host header.
+    return f"https://{request.headers.get('host', '')}/auth/callback" if request.url.hostname not in ("testserver", "localhost") \
+        else str(request.base_url) + "auth/callback"
+
+
 @app.middleware("http")
 async def gate(request: Request, call_next):
-    if request.url.path == "/health":
+    path = request.url.path
+    if path in OPEN_PATHS:
         return await call_next(request)
-    password = _password()
-    if password is None:
-        return PlainTextResponse(
-            "The password for this site is not set yet.\n"
-            "In Render, open the web service > Environment, add DASHBOARD_PASSWORD, and save.\n",
-            status_code=503,
-        )
-    if not _authorised(request, password):
-        await asyncio.sleep(1)  # slows down password guessing
-        return PlainTextResponse(
-            "Password needed", status_code=401, headers={"WWW-Authenticate": 'Basic realm="BTR training"'}
-        )
+    if auth.google_configured():
+        if not auth.allowed_emails():
+            return PlainTextResponse("Google sign-in is on but ALLOWED_EMAILS is empty, so nobody can enter.", status_code=503)
+        if not auth.session_email(request.cookies.get(auth.SESSION_COOKIE)):
+            if request.method == "GET":
+                return RedirectResponse("/login", status_code=303)
+            return PlainTextResponse("Sign in needed", status_code=401)
+    else:
+        password = _password()
+        if password is None:
+            return PlainTextResponse(
+                "Sign-in is not set up yet.\n"
+                "In Render, open the web service > Environment and add DASHBOARD_PASSWORD "
+                "(or the Google sign-in settings listed in docs/runbook.md).\n",
+                status_code=503,
+            )
+        if not _authorised(request, password):
+            await asyncio.sleep(1)  # slows down password guessing
+            return PlainTextResponse(
+                "Password needed", status_code=401, headers={"WWW-Authenticate": 'Basic realm="BTR training"'}
+            )
     if request.method == "POST":
         origin = request.headers.get("origin") or request.headers.get("referer")
         if not origin or urlparse(origin).netloc != request.headers.get("host"):
             return PlainTextResponse("Cross-site request refused", status_code=403)
     return await call_next(request)
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login(request: Request, error: str | None = None):
+    if not auth.google_configured():
+        return RedirectResponse("/", status_code=303)
+    return render("login.html", request, error=error)
+
+
+@app.get("/auth/google")
+def auth_google(request: Request):
+    if not auth.google_configured():
+        return RedirectResponse("/", status_code=303)
+    url, state_cookie = auth.login_redirect(_redirect_uri(request))
+    resp = RedirectResponse(url, status_code=303)
+    resp.set_cookie(auth.STATE_COOKIE, state_cookie, max_age=600, httponly=True, secure=True, samesite="lax")
+    return resp
+
+
+@app.get("/auth/callback")
+def auth_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    fail = lambda msg, status=303: RedirectResponse("/login?error=" + urllib.parse.quote(msg), status_code=status)  # noqa: E731
+    saved = auth.unsign(request.cookies.get(auth.STATE_COOKIE))
+    if error or not code or not saved or not hmac.compare_digest(saved["state"], state):
+        return fail("Sign-in was cancelled or expired. Try again.")
+    try:
+        email = auth.verified_email(auth.exchange_code(code, _redirect_uri(request)), saved["nonce"])
+    except auth.AuthError as err:
+        return fail(str(err))
+    if email not in auth.allowed_emails():
+        return fail("That Google account is not allowed here.")
+    resp = RedirectResponse("/", status_code=303)
+    resp.set_cookie(auth.SESSION_COOKIE, auth.sign({"email": email}, auth.SESSION_DAYS * 86400),
+                    max_age=auth.SESSION_DAYS * 86400, httponly=True, secure=True, samesite="lax")
+    resp.delete_cookie(auth.STATE_COOKIE)
+    return resp
+
+
+@app.post("/logout")
+def logout():
+    resp = RedirectResponse("/login", status_code=303)
+    resp.delete_cookie(auth.SESSION_COOKIE)
+    return resp
 
 
 # ---------- helpers ----------
@@ -80,7 +145,8 @@ def render(name: str, request: Request, status: int = 200, **ctx) -> HTMLRespons
     plan = ctx.pop("plan", None) or load_plan()
     html = templates.get_template(name).render(
         page=name.removesuffix(".html"), plan=plan, path=request.url.path,
-        formula_version=stats.FORMULA_VERSION, fmt_hours=stats.fmt_hours, **ctx,
+        formula_version=stats.FORMULA_VERSION, fmt_hours=stats.fmt_hours,
+        signed_in=auth.google_configured() and bool(auth.session_email(request.cookies.get(auth.SESSION_COOKIE))), **ctx,
     )
     return HTMLResponse(html, status_code=status)
 

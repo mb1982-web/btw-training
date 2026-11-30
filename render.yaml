@@ -23,7 +23,13 @@ services:
       - key: GARMIN_API_TOKEN
         sync: false          # you paste this in the Render dashboard; never in git
       - key: DASHBOARD_PASSWORD
-        sync: false          # the one password for the website; set it in the Render dashboard
+        sync: false          # fallback shared password; unused once Google sign-in is configured
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ALLOWED_EMAILS
+        sync: false          # comma-separated Google accounts allowed in
 
   - type: cron
     name: btw-training-sync

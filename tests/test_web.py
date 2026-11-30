@@ -56,7 +56,7 @@ def test_upcoming_has_seven_days_and_gym_days():
 def test_pages_render_with_data(client):
     with db.connect() as conn:
         db.apply_schema(conn)
-        conn.execute("DELETE FROM session_matches") if False else None
+        conn.execute("UPDATE sync_runs SET status = 'failed' WHERE status = 'running'")
         conn.execute("DELETE FROM activities WHERE garmin_activity_id = 999000111")
         conn.execute(
             """INSERT INTO activities (garmin_activity_id, start_time_utc, local_tz, local_date, activity_type, name,
@@ -89,6 +89,11 @@ def test_pages_render_with_data(client):
 def test_sync_button_starts_one_sync_and_redirects(client, monkeypatch):
     started = []
     from app import sync
+
+    with db.connect() as conn:
+        db.apply_schema(conn)
+        conn.execute("UPDATE sync_runs SET status = 'failed' WHERE status = 'running'")
+        conn.commit()
 
     monkeypatch.setattr(sync, "run_sync", lambda days=None, trigger="": started.append((days, trigger)) or 0)
     r = client.post("/sync", headers={**GOOD, **SAME_SITE}, data={"days": "30", "back": "/admin"}, follow_redirects=False)
