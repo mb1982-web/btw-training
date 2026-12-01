@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import placeholder, sync_form, dt, n, change %}
+{% from "_macros.html" import placeholder, sync_form, dt, n, change, asof_picker %}
 {% block head %}{% if sync.running %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
 {% block content %}
 {% if msg %}<div class="flash" role="status">{{ msg }}</div>{% endif %}
@@ -14,6 +14,7 @@
 </p></div>
 <div style="text-align:right">
 {{ sync_form(sync, '/') }}
+{{ asof_picker(races, (today - one_day).isoformat()) }}
 <div class="muted" style="font-size:13px;margin-top:4px">
 {% if sync.running %}Sync in progress…
 {% elif sync.last_ok %}Last sync {{ dt(sync.last_ok.finished_at) }} UTC{% if sync.latest and sync.latest.status == 'failed' %} · <span style="color:var(--bad)">latest run failed, see Admin</span>{% endif %}

@@ -1,0 +1,8 @@
+# Past races used for the "view as of" dashboard. Dates and activity ids come from the
+# Garmin history; names are inferred from the activity names and dates, so correct any
+# that are wrong. result_activity is the Garmin activity of the whole race (or the run).
+races:
+  - {name: "Abu Dhabi half marathon",  date: 2022-12-17, result_activity: 10145154647}
+  - {name: "Nieporet 70.3",            date: 2023-06-11, result_activity: 11321488161}
+  - {name: "Abu Dhabi marathon",       date: 2023-12-16, result_activity: 13116163399}
+  - {name: "Nice Ironman",             date: 2024-06-16, result_activity: 15951946079}

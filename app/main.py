@@ -170,6 +170,22 @@ def max_hr_setting() -> float:
     return float(sorted(cfg["settings"], key=lambda e: str(e["valid_from"]))[-1]["max_hr"])
 
 
+def load_races() -> list[dict]:
+    import yaml
+    cfg = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "races.yaml").read_text())
+    races = sorted(cfg["races"], key=lambda r: r["date"])
+    return [{**r, "week_before": (r["date"] - dt.timedelta(days=7)).isoformat()} for r in races]
+
+
+def parse_asof(value: str | None, today: dt.date) -> dt.date | None:
+    """A past date for the 'as of' view; anything else (blank, junk, today or later) means the live view."""
+    try:
+        d = dt.date.fromisoformat(value or "")
+    except ValueError:
+        return None
+    return d if dt.date(2021, 1, 1) <= d < today else None
+
+
 # ---------- pages ----------
 
 @app.get("/health")
@@ -180,6 +196,11 @@ def health() -> dict:
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
+    plan0 = load_plan()
+    asof = parse_asof(request.query_params.get("asof"), stats.today_local(plan0))
+    if asof:
+        return asof_dashboard(request, asof)
+
     def build(plan, conn, today):
         days_to_race = (plan.race_date - today).days
         ov = stats.load_overrides(conn)
@@ -193,12 +214,28 @@ def dashboard(request: Request):
             "counts": stats.activity_counts(conn, today),
             "form": forecast.forecast(forecast.load_runs(conn), today, max_hr_setting()),
             "hm": forecast.hm,
+            "races": load_races(),
             "sync": stats.sync_state(conn),
             "next7": next7,
             "date_options": _date_options(today),
             "msg": request.query_params.get("msg"),
         }
     return db_page("dashboard.html", request, build)
+
+
+def asof_dashboard(request: Request, asof: dt.date):
+    """Read-only dashboard as it would have looked on `asof`: nothing dated later is used."""
+    def build(plan, conn, today):
+        view = stats.asof_view(conn, asof)
+        # forecast uses runs strictly before its date argument, so pass the day after
+        form = forecast.forecast(forecast.load_runs(conn), asof + dt.timedelta(days=1), max_hr_setting())
+        races = load_races()
+        race = next((r for r in races if 0 <= (r["date"] - asof).days <= 30), None)
+        result = stats.race_result(conn, race["result_activity"]) if race else None
+        return {"asof": asof, "view": view, "form": form, "hm": forecast.hm, "races": races, "race": race,
+                "race_result": result, "days_to_race": (race["date"] - asof).days if race else None,
+                "msg": request.query_params.get("msg")}
+    return db_page("asof.html", request, build)
 
 
 @app.get("/analysis", response_class=HTMLResponse)

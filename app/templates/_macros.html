@@ -22,3 +22,16 @@
 {% if s.status == 'moved' %}<button class="btn sm alt" name="action" value="restore" type="submit">Undo move</button>{% endif %}{% endif %}
 </form>
 {% endmacro %}
+
+
+{% macro asof_picker(races, maxd, asof=none) %}
+<form method="get" action="/" class="bar" style="gap:8px;justify-content:flex-end;flex-wrap:wrap">
+<label class="muted" style="font-size:13px">View as of</label>
+<select onchange="if(this.value)location.href='/?asof='+this.value" aria-label="Jump to a race">
+<option value="">Jump to a race…</option>
+{% for r in races %}<option value="{{ r.week_before }}">1 week before {{ r.name }} ({{ r.date.strftime('%d %b %Y') }})</option>{% endfor %}
+</select>
+<input type="date" name="asof" value="{{ asof.isoformat() if asof else '' }}" max="{{ maxd }}" min="2021-01-01" aria-label="Date">
+<button type="submit">Go</button>
+</form>
+{% endmacro %}

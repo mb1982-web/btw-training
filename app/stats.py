@@ -195,7 +195,7 @@ def weekly_actuals(plan: Plan, conn) -> dict[int, float]:
 
 def health_summary(conn, today: dt.date) -> dict:
     """Latest night and recent averages from daily_wellness."""
-    latest = _fetch(conn, "SELECT * FROM daily_wellness ORDER BY local_date DESC LIMIT 1")
+    latest = _fetch(conn, "SELECT * FROM daily_wellness WHERE local_date <= %s ORDER BY local_date DESC LIMIT 1", (today,))
     avg = _fetch(
         conn,
         """SELECT
@@ -206,7 +206,7 @@ def health_summary(conn, today: dt.date) -> dict:
              avg(sleep_s) FILTER (WHERE local_date > %(t)s - 7) AS sleep_7,
              avg(sleep_score) FILTER (WHERE local_date > %(t)s - 7) AS score_7,
              count(*) FILTER (WHERE local_date > %(t)s - 28 AND hrv_overnight_ms IS NOT NULL) AS hrv_days_28
-           FROM daily_wellness""",
+           FROM daily_wellness WHERE local_date <= %(t)s""",
         {"t": today},
     )[0]
     return {"latest": latest[0] if latest else None, "avg": {k: (float(v) if v is not None else None) for k, v in avg.items()}}
@@ -215,11 +215,11 @@ def health_summary(conn, today: dt.date) -> dict:
 def activity_counts(conn, today: dt.date) -> dict:
     return _fetch(
         conn,
-        """SELECT count(*) AS total,
-                  count(*) FILTER (WHERE local_date > %(t)s - 7) AS last_7,
-                  coalesce(sum(distance_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 7), 0) / 1000.0 AS run_km_7,
-                  coalesce(sum(distance_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 28), 0) / 1000.0 AS run_km_28,
-                  coalesce(sum(elev_gain_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 7), 0) AS climb_7
+        """SELECT count(*) FILTER (WHERE local_date <= %(t)s) AS total,
+                  count(*) FILTER (WHERE local_date > %(t)s - 7 AND local_date <= %(t)s) AS last_7,
+                  coalesce(sum(distance_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 7 AND local_date <= %(t)s), 0) / 1000.0 AS run_km_7,
+                  coalesce(sum(distance_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 28 AND local_date <= %(t)s), 0) / 1000.0 AS run_km_28,
+                  coalesce(sum(elev_gain_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 7 AND local_date <= %(t)s), 0) AS climb_7
            FROM activities""",
         {"t": today, "r": list(RUN_TYPES)},
     )[0]
@@ -237,3 +237,56 @@ def fmt_hours(seconds) -> str:
         return "–"
     s = int(round(float(seconds)))
     return f"{s // 3600}h {s % 3600 // 60:02d}m"
+
+
+def asof_view(conn, asof: dt.date) -> dict:
+    """Everything the dashboard shows 'as of' a past date. Only rows dated on or before `asof`."""
+    runs = list(RUN_TYPES)
+    p = {"t": asof, "r": runs}
+    tiles = _fetch(
+        conn,
+        """SELECT
+             coalesce(sum(distance_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 7), 0) / 1000.0 AS run_km_7,
+             coalesce(sum(distance_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 28), 0) / 1000.0 AS run_km_28,
+             coalesce(sum(elev_gain_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 28), 0) AS climb_28,
+             coalesce(max(distance_m) FILTER (WHERE activity_type = ANY(%(r)s) AND local_date > %(t)s - 28), 0) / 1000.0 AS longest_28,
+             coalesce(sum(garmin_training_load) FILTER (WHERE local_date > %(t)s - 7), 0) AS load_7,
+             coalesce(sum(garmin_training_load) FILTER (WHERE local_date > %(t)s - 28), 0) / 4.0 AS load_wk_28,
+             coalesce(sum(duration_s) FILTER (WHERE local_date > %(t)s - 7), 0) AS secs_7,
+             coalesce(sum(duration_s) FILTER (WHERE local_date > %(t)s - 28), 0) / 4.0 AS secs_wk_28,
+             count(*) FILTER (WHERE local_date > %(t)s - 28) AS sessions_28
+           FROM activities WHERE local_date <= %(t)s""",
+        p,
+    )[0]
+    weekly = _fetch(
+        conn,
+        """SELECT date_trunc('week', local_date)::date AS week_start,
+                  coalesce(sum(distance_m) FILTER (WHERE activity_type = ANY(%(r)s)), 0) / 1000.0 AS run_km,
+                  coalesce(sum(elev_gain_m) FILTER (WHERE activity_type = ANY(%(r)s)), 0) AS climb,
+                  coalesce(sum(garmin_training_load), 0) AS load,
+                  coalesce(sum(duration_s), 0) AS secs,
+                  count(*) AS sessions
+           FROM activities WHERE local_date <= %(t)s AND local_date > %(t)s - 84
+           GROUP BY 1 ORDER BY 1 DESC""",
+        p,
+    )
+    sports = _fetch(
+        conn,
+        """SELECT activity_type, count(*) AS n, coalesce(sum(duration_s), 0) AS secs
+           FROM activities WHERE local_date <= %(t)s AND local_date > %(t)s - 28
+           GROUP BY 1 ORDER BY 3 DESC""",
+        p,
+    )
+    recent = _fetch(
+        conn,
+        """SELECT local_date, activity_type, name, distance_m, duration_s, elev_gain_m, avg_hr, garmin_training_load
+           FROM activities WHERE local_date <= %(t)s AND local_date > %(t)s - 14 ORDER BY start_time_utc DESC""",
+        p,
+    )
+    return {"tiles": tiles, "weekly": weekly, "sports": sports, "recent": recent,
+            "health": health_summary(conn, asof), "counts": activity_counts(conn, asof)}
+
+
+def race_result(conn, activity_id: int) -> dict | None:
+    rows = _fetch(conn, "SELECT name, local_date, activity_type, distance_m, duration_s FROM activities WHERE garmin_activity_id = %s", (activity_id,))
+    return rows[0] if rows else None
