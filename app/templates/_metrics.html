@@ -8,33 +8,6 @@
 <div class="n"><span class="dot s-{{ m.status }}"></span>{% if m.pct is none %}no data{% else %}{{ '%+d'|format(m.pct) }}% vs 4-week avg {{ m.base_text }}{% endif %}</div>
 {% endmacro %}
 
-{% macro ring(m, helps, uid) %}
-<div class="card tile mt" title="{{ m.tip }}">
-<div class="k">{{ m.label }} {{ help(m.key, helps[m.key], uid) }}</div>
-<div class="ringrow">
-<svg viewBox="0 0 120 120" width="92" height="92" role="img" aria-label="{{ m.tip }}">
-<title>{{ m.tip }}</title>
-<circle cx="60" cy="60" r="44" fill="none" stroke="#e4e4e0" stroke-width="12"/>
-<circle cx="60" cy="60" r="44" fill="none" class="arc s-{{ m.status }}" stroke-width="12" stroke-linecap="butt" stroke-dasharray="{{ m.ring.dash }}" transform="rotate(-90 60 60)"/>
-<line x1="{{ m.ring.tick[0] }}" x2="{{ m.ring.tick[1] }}" y1="{{ m.ring.tick[2] }}" y2="{{ m.ring.tick[3] }}" stroke="#141413" stroke-width="2"><title>Your 4-week average: {{ m.base_text }}</title></line>
-</svg>
-<div><div class="v">{{ m.value_text.split(' ')[0] }}<small> {{ m.unit }}</small></div>{{ status_line(m) }}</div>
-</div></div>
-{% endmacro %}
-
-{% macro bar(m, helps, uid) %}
-<div class="card tile mt" title="{{ m.tip }}">
-<div class="k">{{ m.label }} {{ help(m.key, helps[m.key], uid) }}</div>
-<div class="v">{{ m.value_text.split(' ')[0] }}<small> {{ m.unit }}</small></div>
-<svg viewBox="0 0 200 22" width="100%" height="22" role="img" aria-label="{{ m.tip }}" preserveAspectRatio="none">
-<title>{{ m.tip }}</title>
-<rect x="0" y="6" width="200" height="10" rx="5" fill="#e4e4e0"/>
-<rect x="0" y="6" width="{{ m.bar.fill * 2 }}" height="10" rx="5" class="fillr s-{{ m.status }}"/>
-<line x1="{{ m.bar.norm * 2 }}" x2="{{ m.bar.norm * 2 }}" y1="1" y2="21" stroke="#141413" stroke-width="2"><title>Your 4-week average: {{ m.base_text }}</title></line>
-</svg>
-{{ status_line(m) }}</div>
-{% endmacro %}
-
 {% macro spark(m, helps, uid) %}
 <div class="card tile mt" title="{{ m.tip }}">
 <div class="k">{{ m.label }} {{ help(m.key, helps[m.key], uid) }}</div>
@@ -46,15 +19,23 @@
 {{ status_line(m) }}</div>
 {% endmacro %}
 
-{% macro metric_grid(metrics, style, helps, uid) %}
-<div class="grid tiles">
-{% for m in metrics %}{% if style == 'bars' %}{{ bar(m, helps, uid) }}{% elif style == 'spark' %}{{ spark(m, helps, uid) }}{% else %}{{ ring(m, helps, uid) }}{% endif %}{% endfor %}
-</div>
-<div class="muted" style="font-size:13px;margin-top:6px">Each tile: last 7 days against your average week over the last 4 weeks (black marker or dashed line). Hover for the numbers; press ? for what it means.</div>
+{% macro pair(m, helps, uid) %}
+<div class="card tile mt" title="{{ m.tip }}">
+<div class="k">{{ m.label }} {{ help(m.key, helps[m.key], uid) }}</div>
+{% if m.value is none %}<div class="n">No data for the last 7 days.</div>{% else %}
+<div class="pairrow">
+<div><div class="v">{{ m.value_text.split(' ')[0] }}<small> {{ m.unit }}</small></div><div class="n">last 7 days</div></div>
+<div class="sep"></div>
+<div><div class="v2">{{ m.base_text.split(' ')[0] if m.base is not none else '–' }}<small> {{ m.unit }}</small></div><div class="n">4-week average</div></div>
+</div>{% endif %}</div>
 {% endmacro %}
 
-{% macro style_switch(current, path_query) %}
-<div class="seg" role="group" aria-label="Dashboard style">
-{% for k, label in [('rings','Rings'),('bars','Bars'),('spark','Weekly trend')] %}<a href="?{{ path_query }}style={{ k }}" class="{{ 'on' if k == current }}">{{ label }}</a>{% endfor %}
+{% macro metric_grid(metrics, helps, uid) %}
+<div class="grid tiles">
+{% for m in metrics if m.key in ('run_km','climb','time','load') %}{{ spark(m, helps, uid) }}{% endfor %}
 </div>
+<div class="grid tiles" style="margin-top:12px">
+{% for m in metrics if m.key in ('rhr','hrv','sleep') %}{{ pair(m, helps, uid) }}{% endfor %}
+</div>
+<div class="muted" style="font-size:13px;margin-top:6px">Training tiles: the last 12 weeks, this week highlighted, dashed line is your 4-week average. Hover for the numbers; press ? for what each means.</div>
 {% endmacro %}

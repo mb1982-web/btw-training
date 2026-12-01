@@ -53,7 +53,10 @@ select{font:inherit;padding:8px;border-radius:6px;border:1px solid var(--line)}
 .muted{color:var(--muted)}
 .struck{text-decoration:line-through;color:var(--muted)}
 .mt .k{display:flex;align-items:center;gap:6px}
-.ringrow{display:flex;align-items:center;gap:12px}
+.pairrow{display:flex;align-items:flex-end;gap:16px;margin-top:6px}
+.pairrow .sep{width:1px;align-self:stretch;background:var(--line)}
+.pairrow .v2{font-size:24px;font-weight:600;color:var(--muted)}
+.pairrow .v2 small{font-size:13px;font-weight:400}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#aaa}
 :root{--c-ok:#1d6b3a;--c-low:#6b7f95;--c-high:#b36b00;--c-alert:#9b1c1c;--c-none:#aaa}
 .dot.s-ok{background:var(--c-ok)}.dot.s-low{background:var(--c-low)}.dot.s-high{background:var(--c-high)}.dot.s-alert{background:var(--c-alert)}.dot.s-none{background:var(--c-none)}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import placeholder, sync_form, dt, n, change, asof_picker %}
-{% from "_metrics.html" import help, metric_grid, style_switch %}
+{% from "_metrics.html" import help, metric_grid %}
 {% block head %}{% if sync.running %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
 {% block content %}
 {% if msg %}<div class="flash" role="status">{{ msg }}</div>{% endif %}
@@ -22,9 +22,9 @@
 {% else %}No successful sync yet{% endif %}</div>
 </div></div>
 
-<div class="bar" style="margin-top:20px"><h2 style="margin:0">Key numbers</h2>{{ style_switch(style, query) }}</div>
+<div class="bar" style="margin-top:20px"><h2 style="margin:0">Key numbers</h2></div>
 <p class="sub" style="margin-top:4px">The last 7 days against your own average week.</p>
-{{ metric_grid(metrics, style, helps, 'live') }}
+{{ metric_grid(metrics, helps, 'live') }}
 
 <h2>This plan</h2>
 <div class="grid tiles">

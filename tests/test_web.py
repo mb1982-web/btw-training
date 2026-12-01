@@ -78,6 +78,7 @@ def test_pages_render_with_data(client):
         dash = client.get("/", headers=GOOD).text
         assert "Ongoing plan" in dash and "Sync now" in dash and "Weekly volume" in dash
         assert "Body Battery" not in dash and "Key numbers" in dash and "popovertarget" in dash
+        assert "4-week average" in dash and "Weekly trend" not in dash
         assert "Test <b>run</b>" not in client.get("/analysis", headers=GOOD).text  # escaped
         assert "Test &lt;b&gt;run&lt;/b&gt;" in client.get("/analysis", headers=GOOD).text
     finally:

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import dt, n, asof_picker %}
-{% from "_metrics.html" import help, metric_grid, style_switch %}
+{% from "_metrics.html" import help, metric_grid %}
 {% block content %}
 <div class="flash" role="status" style="margin-bottom:12px"><b>Viewing as of {{ asof.strftime('%a %d %b %Y') }}</b> · read-only · only training and health data up to that day is used. <a href="/">Back to today</a></div>
 <div class="bar"><div>
@@ -8,9 +8,9 @@
 <p class="sub">{% if race %}{{ days_to_race }} days before {{ race.name }} ({{ race.date.strftime('%d %b %Y') }}). {% endif %}The 2027 plan does not apply to this date, so this view shows what you actually did.</p></div>
 <div>{{ asof_picker(races, (today - one_day).isoformat(), asof) }}</div></div>
 
-<div class="bar"><h2 style="margin:0">Key numbers</h2>{{ style_switch(style, query) }}</div>
+<div class="bar"><h2 style="margin:0">Key numbers</h2></div>
 <p class="sub" style="margin-top:4px">The 7 days to this date against your average week over the 4 weeks before it. Longest run in those 4 weeks: {{ n(view.tiles.longest_28, 1) }} km.</p>
-{{ metric_grid(metrics, style, helps, 'asof') }}
+{{ metric_grid(metrics, helps, 'asof') }}
 
 {% if race and race_result %}
 <h2>What happened</h2>

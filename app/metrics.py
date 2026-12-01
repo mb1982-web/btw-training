@@ -8,7 +8,6 @@ dashboard draws these three ways (rings, bars, sparklines); this module only com
 from __future__ import annotations
 
 import datetime as dt
-import math
 
 from app.stats import RUN_TYPES, _fetch
 
@@ -16,6 +15,9 @@ WEEKS = 12
 
 # key: (label, unit, decimals, kind) - kind "load": more is more stress; "recovery_up": higher is better;
 # "recovery_down": lower is better
+LOAD_KEYS = ("run_km", "climb", "time", "load")  # weekly-trend tiles
+PAIR_KEYS = ("rhr", "hrv", "sleep")  # two-number tiles
+
 SPEC = {
     "run_km": ("Running", "km", 1, "load"),
     "climb": ("Climb", "m", 0, "load"),
@@ -95,7 +97,10 @@ def key_metrics(conn, today: dt.date) -> list[dict]:
             tip = f"{label}: no data for the last 7 days before this date."
         else:
             tip = f"{label}, last 7 days: {_fmt(key, value)}. Your 4-week average: {_fmt(key, base)}"
-            tip += f" ({pct:+d}%, {STATUS_TEXT.get(status, '')})." if pct is not None else "."
+            if kind == "load" and pct is not None:
+                tip += f" ({pct:+d}%, {STATUS_TEXT.get(status, '')})."
+            else:
+                tip += "."
         out.append({**_geometry(series, value, base), "key": key, "label": label, "unit": unit, "kind": kind, "value": value, "base": base,
                     "series": series, "status": status, "pct": pct, "tip": tip,
                     "value_text": _fmt(key, value), "base_text": _fmt(key, base),
@@ -103,23 +108,11 @@ def key_metrics(conn, today: dt.date) -> list[dict]:
     return out
 
 
-SCALE = 1.5  # the dial and bar run from 0 to 150% of the 4-week norm; the norm marker sits at 2/3
-
-
 def _geometry(series, value, base) -> dict:
-    """Pre-computed drawing numbers so the templates stay free of maths."""
-    c = 2 * math.pi * 44
-    frac = 0.0 if value is None or not base else min(value / base / SCALE, 1.0)
-    a = 2 * math.pi / SCALE  # angle of the 100% marker, clockwise from 12 o'clock
-    # tick = x1, x2, y1, y2 of the norm marker
-    tick = [60 + r * math.sin(a) for r in (36, 52)], [60 - r * math.cos(a) for r in (36, 52)]
+    """Pre-computed drawing numbers for the weekly-trend bars so the template stays free of maths."""
     top = max([v for v in series if v is not None] + ([base] if base else []) + [1e-9])
     bars = []
     for i, v in enumerate(series):
         h = 0 if v is None else 34 * v / top
         bars.append({"x": 2 + i * 14, "h": round(h, 1), "y": round(36 - h, 1), "current": i == len(series) - 1, "missing": v is None})
-    return {
-        "ring": {"dash": f"{frac * c:.1f} {c:.1f}", "tick": [round(t, 1) for t in (tick[0][0], tick[0][1], tick[1][0], tick[1][1])]},
-        "bar": {"fill": round(100 * frac, 1), "norm": round(100 / SCALE, 1)},
-        "spark": {"bars": bars, "base_y": None if not base else round(36 - 34 * base / top, 1)},
-    }
+    return {"spark": {"bars": bars, "base_y": None if not base else round(36 - 34 * base / top, 1)}}
