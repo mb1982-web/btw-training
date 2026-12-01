@@ -12,11 +12,11 @@
 </div>
 
 <h2>Activities</h2>
-<div class="scroll"><table>
+<div class="scroll"><table class="nowrap">
 <thead><tr><th>Date</th><th>Type</th><th>Name</th><th class="num">km</th><th class="num">Time</th><th class="num">Climb</th><th class="num">Avg HR</th><th class="num">Max HR</th><th class="num">Garmin load</th><th class="num">RPE</th></tr></thead>
 <tbody>
 {% for a in activities %}
-<tr><td>{{ a.local_date.strftime('%d %b %Y') }}</td><td>{{ a.activity_type }}</td><td>{{ a.name or '' }}</td>
+<tr><td>{{ a.local_date.strftime('%d %b %Y') }}</td><td>{{ a.activity_type }}</td><td class="trunc" title="{{ a.name or '' }}">{{ a.name or '' }}</td>
 <td class="num">{{ n(a.distance_m / 1000 if a.distance_m is not none else none, 2) }}</td>
 <td class="num">{{ fmt_hours(a.duration_s) }}</td>
 <td class="num">{{ n(a.elev_gain_m, 0, ' m') }}</td>
@@ -27,7 +27,7 @@
 {% if activities|length >= 1000 %}<p class="muted">Showing the newest 1,000.</p>{% endif %}
 
 <h2>Daily health data</h2>
-<div class="scroll"><table>
+<div class="scroll"><table class="nowrap">
 <thead><tr><th>Date</th><th class="num">Resting HR</th><th class="num">HRV (ms)</th><th>HRV status</th><th class="num">Sleep</th><th class="num">Sleep score</th><th class="num">Body Battery high</th><th class="num">Body Battery low</th><th class="num">Stress avg</th></tr></thead>
 <tbody>
 {% for w in wellness %}

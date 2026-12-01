@@ -155,8 +155,14 @@ def plan_progress(plan: Plan, conn, today: dt.date, overrides: dict | None = Non
     past = [e for e in effs if e.s.is_run and e.status != "skipped" and e.date < today
             and e.s.session_type != "rest" and (e.s.target_km or 0) > 0]
     skipped = sum(1 for e in effs if e.s.is_run and e.status == "skipped" and e.s.date < today)
+    planned_days = {e.date for e in effs if e.s.is_run and e.status != "skipped" and (e.s.target_km or 0) > 0}
+    first_start = min((e.date for e in effs), default=today)
+    ran = run_km_by_date(conn, first_start, today - dt.timedelta(days=1)) if first_start < today else {}
+    unplanned_km = round(sum(v for d, v in ran.items() if d not in planned_days), 1)
+    next_run = min((e.date for e in effs if e.s.is_run and e.status != "skipped" and e.date >= today and (e.s.target_km or 0) > 0), default=None)
+    extra = {"unplanned_km": unplanned_km, "next_run": next_run}
     if not past:
-        return {"planned": 0, "done": 0, "pct": None, "km_planned": 0.0, "km_done": 0.0, "skipped": skipped}
+        return {"planned": 0, "done": 0, "pct": None, "km_planned": 0.0, "km_done": 0.0, "skipped": skipped, **extra}
     km = run_km_by_date(conn, min(e.date for e in past), max(e.date for e in past))
     done = [e for e in past if km.get(e.date, 0) >= DONE_SHARE * (e.s.target_km or 0)]
     return {
@@ -166,7 +172,21 @@ def plan_progress(plan: Plan, conn, today: dt.date, overrides: dict | None = Non
         "km_planned": round(sum(e.s.target_km for e in past), 1),
         "km_done": round(sum(km.get(e.date, 0) for e in past), 1),
         "skipped": skipped,
+        **extra,
     }
+
+
+def last_days(plan: Plan, conn, today: dt.date, overrides: dict | None = None, days: int = 3) -> list[dict]:
+    """For each of the last `days` days up to and including today: what was planned and what Garmin recorded."""
+    start = today - dt.timedelta(days=days - 1)
+    planned = upcoming(plan, start, days, overrides)
+    acts = _fetch(
+        conn,
+        """SELECT local_date, activity_type, name, distance_m, duration_s, elev_gain_m, avg_hr, garmin_training_load
+           FROM activities WHERE local_date BETWEEN %s AND %s ORDER BY start_time_utc""",
+        (start, today),
+    )
+    return [{**row, "actual": [a for a in acts if a["local_date"] == row["date"]]} for row in planned][::-1]
 
 
 def week_summary(plan: Plan, conn, today: dt.date, overrides: dict | None = None) -> dict | None:

@@ -65,6 +65,10 @@ def test_asof_view_leaks_nothing_from_later_days():
 @DB
 def test_asof_page_renders_and_is_read_only(monkeypatch):
     monkeypatch.setenv("DASHBOARD_PASSWORD", "s3cret")
+    with db.connect() as conn:
+        db.apply_schema(conn)
+        conn.execute("UPDATE sync_runs SET status = 'failed' WHERE status = 'running'")
+        conn.commit()
     c = TestClient(main.app)
     r = c.get("/?asof=2024-06-09", headers=GOOD)
     assert r.status_code == 200
