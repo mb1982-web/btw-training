@@ -48,17 +48,14 @@ def test_key_metrics_week_vs_norm_and_no_leak():
             assert m["run_km"]["status"] == "high" or m["run_km"]["status"] == "alert"
             assert len(m["run_km"]["series"]) == 12 and sum(m["run_km"]["series"]) == 50.0
             assert "no data" in m["rhr"]["tip"] and m["rhr"]["value"] is None
-            assert "4-week average" in m["run_km"]["tip"] and m["run_km"]["ring"]["dash"]
+            assert "4-week average" in m["run_km"]["tip"] and m["run_km"]["spark"]["bars"]
         finally:
             conn.execute("DELETE FROM activities WHERE garmin_activity_id = ANY(%s)", (ids,))
             conn.commit()
 
 
-def test_ring_marker_sits_at_the_norm_and_bars_scale():
+def test_spark_geometry_and_tiles_split():
     g = metrics._geometry([10.0, 20.0, 30.0], 30.0, 20.0)
-    x1, x2, y1, y2 = g["ring"]["tick"]
-    assert x1 < 60 and x2 < 60          # 240 degrees clockwise from 12 o'clock is left of centre
-    assert y1 > 60 and y2 > 60          # and below it
-    assert g["bar"]["fill"] == 100.0 and g["bar"]["norm"] == pytest.approx(66.7, abs=0.1)  # 30 vs 20 = 150% = full
     assert len(g["spark"]["bars"]) == 3 and g["spark"]["bars"][-1]["current"]
-    assert metrics._geometry([None, None], None, None)["ring"]["dash"].startswith("0.0")
+    assert g["spark"]["bars"][-1]["h"] == 34.0 and g["spark"]["base_y"] is not None
+    assert set(metrics.LOAD_KEYS) | set(metrics.PAIR_KEYS) == set(metrics.SPEC)
