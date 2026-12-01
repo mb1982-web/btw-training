@@ -68,6 +68,9 @@ class Plan:
     plan_start: dt.date
     timezone: str
     weeks: tuple[Week, ...]
+    race_km: float = 0.0
+    race_climb_m: float = 0.0
+    cutoff_hours: float = 0.0
 
     def sessions(self) -> list[Session]:
         return [s for w in self.weeks for s in w.sessions]
@@ -153,6 +156,9 @@ def load_plan(path: Path = DEFAULT_PLAN) -> Plan:
         plan_start=data["plan_start"],
         timezone=data["timezone"],
         weeks=tuple(_build_week(w) for w in data["weeks"]),
+        race_km=float(data["race"].get("distance_km", 0)),
+        race_climb_m=float(data["race"].get("climb_m", 0)),
+        cutoff_hours=float(data["race"].get("cutoff_hours", 0)),
     )
     validate(plan, set(data["phases"]))
     return plan

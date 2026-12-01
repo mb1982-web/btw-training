@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from app import auth
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from app import db, forecast, stats
+from app import db, forecast, metrics, stats
 from app.plan import load_plan
 
 app = FastAPI(title="BTR training", docs_url=None, redoc_url=None, openapi_url=None)
@@ -163,6 +163,18 @@ def db_page(name: str, request: Request, build):
     return render(name, request, plan=plan, today=today, **ctx)
 
 
+STYLES = ("rings", "bars", "spark")
+
+
+def pick_style(request: Request) -> str:
+    v = request.query_params.get("style")
+    return v if v in STYLES else "rings"
+
+
+def goal_race(plan) -> dict:
+    return {"name": plan.race_name, "km": plan.race_km, "climb_m": plan.race_climb_m}
+
+
 def max_hr_setting() -> float:
     """Latest max HR from config/athlete.yaml (never hard-coded here)."""
     import yaml
@@ -212,8 +224,10 @@ def dashboard(request: Request):
             "progress": stats.plan_progress(plan, conn, today, ov),
             "health": stats.health_summary(conn, today),
             "counts": stats.activity_counts(conn, today),
-            "form": forecast.forecast(forecast.load_runs(conn), today, max_hr_setting()),
+            "form": forecast.forecast(forecast.load_runs(conn), today, max_hr_setting(), goal_race(plan)),
             "hm": forecast.hm,
+            "metrics": metrics.key_metrics(conn, today), "helps": metrics.HELP, "style": pick_style(request),
+            "query": "", "last3": stats.last_days(plan, conn, today, ov),
             "races": load_races(),
             "sync": stats.sync_state(conn),
             "next7": next7,
@@ -228,11 +242,12 @@ def asof_dashboard(request: Request, asof: dt.date):
     def build(plan, conn, today):
         view = stats.asof_view(conn, asof)
         # forecast uses runs strictly before its date argument, so pass the day after
-        form = forecast.forecast(forecast.load_runs(conn), asof + dt.timedelta(days=1), max_hr_setting())
+        form = forecast.forecast(forecast.load_runs(conn), asof + dt.timedelta(days=1), max_hr_setting(), goal_race(plan))
         races = load_races()
         race = next((r for r in races if 0 <= (r["date"] - asof).days <= 30), None)
         result = stats.race_result(conn, race["result_activity"]) if race else None
-        return {"asof": asof, "view": view, "form": form, "hm": forecast.hm, "races": races, "race": race,
+        return {"asof": asof, "view": view, "form": form, "helps": metrics.HELP, "style": pick_style(request),
+                "metrics": metrics.key_metrics(conn, asof), "query": f"asof={asof.isoformat()}&", "hm": forecast.hm, "races": races, "race": race,
                 "race_result": result, "days_to_race": (race["date"] - asof).days if race else None,
                 "msg": request.query_params.get("msg")}
     return db_page("asof.html", request, build)

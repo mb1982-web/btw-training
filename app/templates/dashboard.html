@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import placeholder, sync_form, dt, n, change, asof_picker %}
+{% from "_metrics.html" import help, metric_grid, style_switch %}
 {% block head %}{% if sync.running %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
 {% block content %}
 {% if msg %}<div class="flash" role="status">{{ msg }}</div>{% endif %}
@@ -21,37 +22,26 @@
 {% else %}No successful sync yet{% endif %}</div>
 </div></div>
 
-<h2>Basic stats</h2>
+<div class="bar" style="margin-top:20px"><h2 style="margin:0">Key numbers</h2>{{ style_switch(style, query) }}</div>
+<p class="sub" style="margin-top:4px">The last 7 days against your own average week.</p>
+{{ metric_grid(metrics, style, helps, 'live') }}
+
+<h2>This plan</h2>
 <div class="grid tiles">
 <div class="card tile"><div class="k">This week, running</div>
 <div class="v">{% if week %}{{ n(week.km_done, 1) }}<small> / {{ n(week.km_planned, 0) }} km</small>{% else %}–{% endif %}</div>
 <div class="n">{% if week %}{{ n(week.climb_planned, 0) }} m climb planned{% if week.km_planned != week.km_original %} · plan said {{ n(week.km_original, 0) }} km, changed by you{% endif %}{% endif %}</div></div>
 <div class="card tile"><div class="k">Plan completion so far</div>
 <div class="v">{% if progress.pct is none %}–{% else %}{{ progress.pct }}<small>%</small>{% endif %}</div>
-<div class="n">{% if progress.planned %}{{ progress.done }} of {{ progress.planned }} planned runs · {{ n(progress.km_done,0) }} of {{ n(progress.km_planned,0) }} km{% if progress.skipped %} · {{ progress.skipped }} skipped{% endif %}{% else %}No planned runs yet{% endif %}</div></div>
-<div class="card tile"><div class="k">Last 7 days, running</div>
-<div class="v">{{ n(counts.run_km_7, 1) }}<small> km</small></div>
-<div class="n">{{ n(counts.climb_7, 0) }} m climb · 28 days: {{ n(counts.run_km_28, 0) }} km</div></div>
-<div class="card tile"><div class="k">Finish estimate (form check)</div>
-{% set b = form.targets|selectattr('name','equalto','BTR 60K')|first %}
+<div class="n">{% if progress.planned %}{{ progress.done }} of {{ progress.planned }} planned runs · {{ n(progress.km_done,0) }} of {{ n(progress.km_planned,0) }} km{% if progress.skipped %} · {{ progress.skipped }} skipped{% endif %}{% else %}No planned run has come due yet{% if progress.next_run %}; the first is {{ progress.next_run.strftime('%a %d %b') }}{% endif %}.{% endif %}{% if progress.unplanned_km %} You ran {{ n(progress.unplanned_km, 1) }} km on days with no planned run: it counts in your weekly totals, not in completion.{% endif %}</div></div>
+<div class="card tile"><div class="k">Finish estimate</div>
+{% set b = form.targets|selectattr('extrapolated')|first %}
 <div class="v" style="font-size:22px">{% if b %}{{ hm(b.median_min) }}<small> h</small>{% else %}–{% endif %}</div>
-<div class="n">{% if b %}80% range {{ hm(b.low_min) }}–{{ hm(b.high_min) }} · rough, far beyond the distance checked · goal {{ plan.goal_time }}{% else %}Needs {{ form.min_runs }}+ runs of 5 km+ in 90 days; you have {{ form.n_runs }}. Goal {{ plan.goal_time }}.{% endif %}</div></div>
-<div class="card tile"><div class="k">Resting heart rate</div>
-<div class="v">{% if health.latest %}{{ health.latest.resting_hr if health.latest.resting_hr is not none else '–' }}<small> bpm</small>{% else %}–{% endif %}</div>
-<div class="n">7-day avg {{ n(health.avg.rhr_7, 0) }} · 28-day avg {{ n(health.avg.rhr_28, 0) }}</div></div>
-<div class="card tile"><div class="k">HRV, last night</div>
-<div class="v">{% if health.latest and health.latest.hrv_overnight_ms is not none %}{{ n(health.latest.hrv_overnight_ms, 0) }}<small> ms</small>{% else %}–{% endif %}</div>
-<div class="n">7-day avg {{ n(health.avg.hrv_7, 0) }} · 28-day avg {{ n(health.avg.hrv_28, 0) }} ({{ health.avg.hrv_days_28|int }} days with data)</div></div>
-<div class="card tile"><div class="k">Sleep, last night</div>
-<div class="v">{% if health.latest %}{{ fmt_hours(health.latest.sleep_s) }}{% else %}–{% endif %}</div>
-<div class="n">{% if health.latest and health.latest.sleep_score is not none %}score {{ health.latest.sleep_score }} · {% endif %}7-day avg {{ fmt_hours(health.avg.sleep_7) }}</div></div>
-<div class="card tile"><div class="k">Body Battery, high</div>
-<div class="v">{% if health.latest and health.latest.body_battery_high is not none %}{{ health.latest.body_battery_high }}{% else %}–{% endif %}</div>
-<div class="n">{% if health.latest %}day {{ health.latest.local_date.strftime('%d %b') }}{% if health.latest.body_battery_low is not none %} · low {{ health.latest.body_battery_low }}{% endif %}{% endif %}</div></div>
+<div class="n">{% if b %}80% range {{ hm(b.low_min) }}–{{ hm(b.high_min) }} · goal {{ hm(plan.goal_time.total_seconds() / 60) }} {% if plan.cutoff_hours %}· cutoff {{ plan.cutoff_hours|int }} h {% endif %} · rough{% else %}Needs {{ form.min_runs }}+ runs of 5 km+ in 90 days; you have {{ form.n_runs }}. Goal {{ hm(plan.goal_time.total_seconds() / 60) }}.{% endif %}</div></div>
 </div>
 
 {% if form.targets %}
-<h2>Form check</h2>
+<h2>Form check {{ help('form', helps['form'], 'live') }}</h2>
 <div class="card"><div class="scroll"><table>
 <thead><tr><th>If you raced today</th><th class="num">Forecast</th><th class="num">80% range</th></tr></thead>
 <tbody>{% for t in form.targets %}<tr><td>{{ t.name }}{% if t.extrapolated %} <span class="muted">(rough)</span>{% endif %}</td>
@@ -59,7 +49,17 @@
 <div class="muted" style="font-size:13px;margin-top:8px">From {{ form.n_runs }} runs in the last 90 days (pace vs heart rate, distance and climb). Past races came out 3–10% faster than this method predicted, so it errs slow. Based on four races only; sleep and HRV are not used. {{ form.formula_version }}</div></div>
 {% endif %}
 
-<h2>Next 7 days</h2>
+<h2>Ongoing plan</h2>
+<h3 style="font-size:15px;margin:0 0 6px">Last 3 days: planned and done</h3>
+<div class="scroll" style="max-height:none"><table class="nowrap">
+<thead><tr><th>Day</th><th>Planned</th><th>Actually done</th></tr></thead>
+<tbody>
+{% for d in last3 %}<tr class="{{ 'today' if d.date == today }}"><td>{{ d.weekday }} {{ d.date.strftime('%d %b') }}</td>
+<td>{% if d.sessions %}{% for s in d.sessions %}<span class="{{ 'struck' if s.status == 'skipped' }}">{{ s.label }}{% if s.km %} {{ n(s.km, 0) }} km{% endif %}</span>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">{{ 'Rest' if d.in_plan else 'Outside the plan' }}</span>{% endif %}</td>
+<td>{% for a in d.actual %}{{ a.activity_type }}{% if a.distance_m %} {{ n(a.distance_m / 1000, 1) }} km{% endif %} · {{ fmt_hours(a.duration_s) }}{% if a.avg_hr %} · HR {{ a.avg_hr }}{% endif %}{% if a.garmin_training_load %} · load {{ n(a.garmin_training_load, 0) }}{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">Nothing recorded</span>{% endfor %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<h3 style="font-size:15px;margin:16px 0 6px">Coming up, next 7 days</h3>
 <p class="sub">Trained on a different day than planned? Move the session to the day you did it, or skip it. The plan file is not touched; weekly km above follow your changes.</p>
 <div class="scroll"><table>
 <thead><tr><th>Day</th><th>Session</th><th class="num">km</th><th class="num">Climb</th><th>Notes</th><th>Change</th></tr></thead>
@@ -88,7 +88,7 @@
 <div class="grid charts">
 {{ placeholder("Weekly volume: planned vs actual", "Bars per plan week, with climb underneath. Needs only data we already store.") }}
 {{ placeholder("Form", "Fitness minus fatigue from training load. Needs the load formula and a few weeks of data.") }}
-{{ placeholder("Readiness", "A daily score from HRV, resting HR, sleep and Body Battery. Garmin does not share its own readiness score.") }}
+{{ placeholder("Readiness", "Garmin's training readiness where available, with HRV, resting HR and sleep.") }}
 {{ placeholder("Exertion", "Training load per week against your 4-week average, to catch jumps early.") }}
 {{ placeholder("HRV and resting HR trend", "Overnight HRV and resting HR over 90 days with a baseline band.") }}
 {{ placeholder("Finish estimate over time", "Projected finish time week by week against the 13:00 goal, once the formula is agreed.") }}

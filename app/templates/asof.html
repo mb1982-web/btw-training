@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import dt, n, asof_picker %}
+{% from "_metrics.html" import help, metric_grid, style_switch %}
 {% block content %}
 <div class="flash" role="status" style="margin-bottom:12px"><b>Viewing as of {{ asof.strftime('%a %d %b %Y') }}</b> · read-only · only training and health data up to that day is used. <a href="/">Back to today</a></div>
 <div class="bar"><div>
@@ -7,23 +8,9 @@
 <p class="sub">{% if race %}{{ days_to_race }} days before {{ race.name }} ({{ race.date.strftime('%d %b %Y') }}). {% endif %}The 2027 plan does not apply to this date, so this view shows what you actually did.</p></div>
 <div>{{ asof_picker(races, (today - one_day).isoformat(), asof) }}</div></div>
 
-<h2>Basic stats</h2>
-<div class="grid tiles">
-<div class="card tile"><div class="k">Running, last 7 days</div><div class="v">{{ n(view.tiles.run_km_7, 1) }}<small> km</small></div>
-<div class="n">4 weeks: {{ n(view.tiles.run_km_28, 0) }} km ({{ n(view.tiles.run_km_28 / 4, 0) }} per week)</div></div>
-<div class="card tile"><div class="k">Climb, last 4 weeks</div><div class="v">{{ n(view.tiles.climb_28, 0) }}<small> m</small></div>
-<div class="n">Longest run in 4 weeks: {{ n(view.tiles.longest_28, 1) }} km</div></div>
-<div class="card tile"><div class="k">Training load, last 7 days</div><div class="v">{{ n(view.tiles.load_7, 0) }}</div>
-<div class="n">Weekly average over 4 weeks: {{ n(view.tiles.load_wk_28, 0) }} (Garmin, all sports)</div></div>
-<div class="card tile"><div class="k">Time trained, last 7 days</div><div class="v" style="font-size:22px">{{ fmt_hours(view.tiles.secs_7) }}</div>
-<div class="n">Weekly average over 4 weeks: {{ fmt_hours(view.tiles.secs_wk_28) }} · {{ view.tiles.sessions_28 }} sessions</div></div>
-<div class="card tile"><div class="k">Resting heart rate</div>
-<div class="v">{% if view.health.latest and view.health.latest.resting_hr is not none %}{{ view.health.latest.resting_hr }}<small> bpm</small>{% else %}–{% endif %}</div>
-<div class="n">{% if view.health.avg.rhr_28 is not none %}7-day avg {{ n(view.health.avg.rhr_7, 0) }} · 28-day avg {{ n(view.health.avg.rhr_28, 0) }}{% else %}No health data for this date{% endif %}</div></div>
-<div class="card tile"><div class="k">Sleep, last night</div>
-<div class="v">{% if view.health.latest and view.health.latest.sleep_s is not none %}{{ fmt_hours(view.health.latest.sleep_s) }}{% else %}–{% endif %}</div>
-<div class="n">{% if view.health.avg.sleep_7 is not none %}7-day avg {{ fmt_hours(view.health.avg.sleep_7) }}{% else %}No sleep data for this date{% endif %}</div></div>
-</div>
+<div class="bar"><h2 style="margin:0">Key numbers</h2>{{ style_switch(style, query) }}</div>
+<p class="sub" style="margin-top:4px">The 7 days to this date against your average week over the 4 weeks before it. Longest run in those 4 weeks: {{ n(view.tiles.longest_28, 1) }} km.</p>
+{{ metric_grid(metrics, style, helps, 'asof') }}
 
 {% if race and race_result %}
 <h2>What happened</h2>
@@ -31,7 +18,7 @@
 <div class="muted" style="font-size:13px">Hindsight, shown so you can judge the forecast below. It was not used to make it.</div></div>
 {% endif %}
 
-<h2>Form check as of this date</h2>
+<h2>Form check as of this date {{ help('form', helps['form'], 'asof') }}</h2>
 {% if form.targets %}
 <div class="card"><div class="scroll"><table>
 <thead><tr><th>If you had raced on this date</th><th class="num">Forecast</th><th class="num">80% range</th></tr></thead>
