@@ -13,14 +13,9 @@
 {% else %}Plan finished{% endif %}
 · {{ days_to_race }} days to {{ plan.race_name }} ({{ plan.race_date.strftime('%d %b %Y') }}, date to be confirmed)
 </p></div>
-<div style="text-align:right">
-{{ sync_form(sync, '/') }}
-{{ asof_picker(races, (today - one_day).isoformat()) }}
-<div class="muted" style="font-size:13px;margin-top:4px">
-{% if sync.running %}Sync in progress…
-{% elif sync.last_ok %}Last sync {{ dt(sync.last_ok.finished_at) }} UTC{% if sync.latest and sync.latest.status == 'failed' %} · <span style="color:var(--bad)">latest run failed, see Admin</span>{% endif %}
-{% else %}No successful sync yet{% endif %}</div>
-</div></div>
+{% if sync.running %}<div class="muted" style="font-size:13px">Sync in progress…</div>
+{% elif sync.latest and sync.latest.status == 'failed' %}<div style="font-size:13px;color:var(--bad)">Latest sync failed, see <a href="/admin">Admin</a></div>{% endif %}
+</div>
 
 <div class="bar" style="margin-top:20px"><h2 style="margin:0">Key numbers</h2></div>
 <p class="sub" style="margin-top:4px">The last 7 days against your own average week.</p>
@@ -28,17 +23,28 @@
 
 <h2>This plan</h2>
 <div class="grid tiles">
-<div class="card tile"><div class="k">This week, running</div>
+<div class="card tile"><div class="k">Running this week</div>
 <div class="v">{% if week %}{{ n(week.km_done, 1) }}<small> / {{ n(week.km_planned, 0) }} km</small>{% else %}–{% endif %}</div>
-<div class="n">{% if week %}{{ n(week.climb_planned, 0) }} m climb planned{% if week.km_planned != week.km_original %} · plan said {{ n(week.km_original, 0) }} km, changed by you{% endif %}{% endif %}</div></div>
+<div class="n">{% if week %}{% if week.km_planned != week.km_original %}Plan said {{ n(week.km_original, 0) }} km, changed by you{% else %}Planned this week{% endif %}{% endif %}</div></div>
+<div class="card tile"><div class="k">Climb this week</div>
+<div class="v">{% if week %}{{ n(week.climb_done, 0) }}<small> / {{ n(week.climb_planned, 0) }} m</small>{% else %}–{% endif %}</div>
+<div class="n">{% if week %}Runs only, from your watch's elevation gain{% endif %}</div></div>
+<div class="card tile"><div class="k">Training load this week {{ help('plan_load', helps['plan_load'], 'live') }}</div>
+<div class="v">{% if week %}{{ n(week.load_done, 0) }}{% if week.load_planned is not none %}<small> / ~{{ n(week.load_planned, 0) }}</small>{% endif %}{% else %}–{% endif %}</div>
+<div class="n">{% if week %}{% if week.load_planned is not none %}Running only. Planned is an estimate: {{ n(week.km_planned, 0) }} km × your usual {{ n(week.load_per_km, 1) }} per km{% else %}Running only. No planned figure: fewer than 4 recent runs with a load value{% endif %}{% endif %}</div></div>
 <div class="card tile"><div class="k">Plan completion so far</div>
 <div class="v">{% if progress.pct is none %}–{% else %}{{ progress.pct }}<small>%</small>{% endif %}</div>
 <div class="n">{% if progress.planned %}{{ progress.done }} of {{ progress.planned }} planned runs · {{ n(progress.km_done,0) }} of {{ n(progress.km_planned,0) }} km{% if progress.skipped %} · {{ progress.skipped }} skipped{% endif %}{% else %}No planned run has come due yet{% if progress.next_run %}; the first is {{ progress.next_run.strftime('%a %d %b') }}{% endif %}.{% endif %}{% if progress.unplanned_km %} You ran {{ n(progress.unplanned_km, 1) }} km on days with no planned run: it counts in your weekly totals, not in completion.{% endif %}</div></div>
-<div class="card tile"><div class="k">Finish estimate</div>
-{% set b = form.targets|selectattr('extrapolated')|first %}
-<div class="v" style="font-size:22px">{% if b %}{{ hm(b.median_min) }}<small> h</small>{% else %}–{% endif %}</div>
-<div class="n">{% if b %}80% range {{ hm(b.low_min) }}–{{ hm(b.high_min) }} · goal {{ hm(plan.goal_time.total_seconds() / 60) }} {% if plan.cutoff_hours %}· cutoff {{ plan.cutoff_hours|int }} h {% endif %} · rough{% else %}Needs {{ form.min_runs }}+ runs of 5 km+ in 90 days; you have {{ form.n_runs }}. Goal {{ hm(plan.goal_time.total_seconds() / 60) }}.{% endif %}</div></div>
 </div>
+
+<h2>Race finish estimate</h2>
+<div class="card">
+{% set b = form.targets|selectattr('extrapolated')|first %}
+<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:baseline">
+<div><div class="muted" style="font-size:13px">{{ plan.race_name }}, if raced today</div>
+<div style="font-size:28px;font-weight:700">{% if b %}{{ hm(b.median_min) }}<small style="font-size:14px;font-weight:500;color:var(--muted)"> h</small>{% else %}–{% endif %}</div></div>
+<div class="muted" style="font-size:13px">{% if b %}80% range {{ hm(b.low_min) }}–{{ hm(b.high_min) }} · goal {{ hm(plan.goal_time.total_seconds() / 60) }}{% if plan.cutoff_hours %} · cutoff {{ plan.cutoff_hours|int }} h{% endif %} · rough{% else %}Needs {{ form.min_runs }}+ runs of 5 km+ in 90 days; you have {{ form.n_runs }}. Goal {{ hm(plan.goal_time.total_seconds() / 60) }}.{% endif %}</div>
+</div></div>
 
 {% if form.targets %}
 <h2>Form check {{ help('form', helps['form'], 'live') }}</h2>
@@ -82,6 +88,18 @@
 {% endif %}
 {% endfor %}
 </tbody></table></div>
+
+<details class="tools" style="margin-top:24px">
+<summary class="muted" style="cursor:pointer;font-size:13px">Sync and history view</summary>
+<div class="card" style="margin-top:8px">
+<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+<div>{{ sync_form(sync, '/') }}
+<div class="muted" style="font-size:13px;margin-top:4px">
+{% if sync.running %}Sync in progress…
+{% elif sync.last_ok %}Last sync {{ dt(sync.last_ok.finished_at) }} UTC{% if sync.latest and sync.latest.status == 'failed' %} · <span style="color:var(--bad)">latest run failed, see Admin</span>{% endif %}
+{% else %}No successful sync yet{% endif %}</div></div>
+<div>{{ asof_picker(races, (today - one_day).isoformat()) }}</div>
+</div></div></details>
 
 <h2>Charts</h2>
 <p class="sub">Placeholders for now. Each one fills in once its formula is built and checked.</p>
