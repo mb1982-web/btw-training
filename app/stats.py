@@ -189,17 +189,52 @@ def last_days(plan: Plan, conn, today: dt.date, overrides: dict | None = None, d
     return [{**row, "actual": [a for a in acts if a["local_date"] == row["date"]]} for row in planned][::-1]
 
 
+LOAD_FORMULA_VERSION = "plan-load-1"
+LOAD_LOOKBACK_DAYS = 42   # runs used to learn your usual load per km
+LOAD_MIN_RUNS = 4
+
+
+def load_per_km(conn, today: dt.date) -> float | None:
+    """Your usual Garmin training load per run-km: summed load / summed km over runs in the 6 weeks
+    before `today` (not including today). None with fewer than LOAD_MIN_RUNS runs."""
+    row = _fetch(
+        conn,
+        """SELECT count(*) AS n, coalesce(sum(garmin_training_load), 0) AS load, coalesce(sum(distance_m), 0) / 1000.0 AS km
+           FROM activities WHERE activity_type = ANY(%s) AND garmin_training_load IS NOT NULL
+             AND distance_m > 0 AND local_date >= %s AND local_date < %s""",
+        (list(RUN_TYPES), today - dt.timedelta(days=LOAD_LOOKBACK_DAYS), today),
+    )[0]
+    if not row["n"] or row["n"] < LOAD_MIN_RUNS or not row["km"]:
+        return None
+    return float(row["load"]) / float(row["km"])
+
+
 def week_summary(plan: Plan, conn, today: dt.date, overrides: dict | None = None) -> dict | None:
+    """This plan week to date. Planned load is an estimate: the plan file has no load target, so it is
+    the planned run-km times your own usual load per km (see load_per_km). Running only, so it compares
+    like with like with the running load actually recorded."""
     week = plan.week_for(today)
     if week is None:
         return None
     end = week.start + dt.timedelta(days=6)
     km = run_km_by_date(conn, week.start, end)
+    got = _fetch(
+        conn,
+        """SELECT coalesce(sum(elev_gain_m), 0) AS climb, coalesce(sum(garmin_training_load), 0) AS load
+           FROM activities WHERE activity_type = ANY(%s) AND local_date BETWEEN %s AND %s""",
+        (list(RUN_TYPES), week.start, end),
+    )[0]
+    km_planned = week_km(plan, effective(plan, overrides), week.start)
+    per_km = load_per_km(conn, week.start)
     return {
         "week": week.week, "phase": week.phase, "focus": week.focus, "cutback": week.cutback,
-        "km_planned": week_km(plan, effective(plan, overrides), week.start),
+        "km_planned": km_planned,
         "km_original": plan.weekly_run_km(week.week), "km_done": round(sum(km.values()), 1),
-        "climb_planned": week.climb_m,
+        "climb_planned": week.climb_m, "climb_done": round(float(got["climb"])),
+        "load_done": round(float(got["load"])),
+        "load_planned": round(km_planned * per_km) if per_km is not None else None,
+        "load_per_km": round(per_km, 1) if per_km is not None else None,
+        "load_formula": LOAD_FORMULA_VERSION,
     }
 
 
