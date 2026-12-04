@@ -5,12 +5,20 @@ for an access token that lasts 24 hours, and the token is sent as a Bearer heade
 The token comes back as plain text, not JSON.
 """
 
+import time
 import urllib.error
 import urllib.request
 
 BASE_URL = "https://personal.connectapi.garmin.com"
 TOKEN_PATH = "/personalapitoken-service/personal-api/personal-api-key/token"
 ACTIVITIES_PATH = "/activitylist-service/activities/search/activities"
+
+
+# Garmin's token endpoint sometimes answers 500 or 504 for a while. Try it 3 times in all,
+# waiting between tries. Only server errors and network failures are retried: a 401 or 403
+# means the key is wrong and trying again would not help.
+TOKEN_RETRY_WAITS = (5, 20)
+SLEEP = time.sleep
 
 
 class GarminError(Exception):
@@ -42,7 +50,16 @@ def _request(url: str, headers: dict[str, str], method: str = "GET") -> str:
 
 def get_access_token(api_key: str) -> str:
     """Exchange the personal API key for a 24-hour access token."""
-    token = _request(BASE_URL + TOKEN_PATH, {"Authorization": f"ApiKey {api_key}"}, "POST")
+    token = None
+    for attempt in range(len(TOKEN_RETRY_WAITS) + 1):
+        try:
+            token = _request(BASE_URL + TOKEN_PATH, {"Authorization": f"ApiKey {api_key}"}, "POST")
+            break
+        except GarminError as err:
+            retryable = err.code is None or 500 <= err.code <= 599
+            if not retryable or attempt == len(TOKEN_RETRY_WAITS):
+                raise
+            SLEEP(max(TOKEN_RETRY_WAITS[attempt], err.retry_after or 0))
     token = token.strip()
     if not token:
         raise GarminError("Garmin returned an empty token")

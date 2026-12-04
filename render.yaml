@@ -38,7 +38,9 @@ services:
     plan: starter
     branch: main
     autoDeployTrigger: commit
-    schedule: "0 1 * * *"    # 01:00 UTC = 09:00 in Bali, after the morning watch sync
+    # 01:00 UTC = 09:00 in Bali, after the morning watch sync, and again at 11:00 UTC = 19:00
+    # as a backup for when Garmin's token service is down in the morning. Syncs are idempotent.
+    schedule: "0 1,11 * * *"
     buildCommand: pip install .
     startCommand: python -m app.sync
     envVars:
